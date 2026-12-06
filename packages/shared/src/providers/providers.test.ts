@@ -845,3 +845,61 @@ describe('healthAll', () => {
     expect(snapshots[0].status).toBe('error');
   });
 });
+
+describe('ProviderRouter.execute: a provider that throws', () => {
+  // A provider is allowed to be buggy: the router's job is to turn that into
+  // one failed attempt. Before the fix the exception escaped `execute()`, so
+  // the chain never reached the fallback, no breaker ever opened, and the
+  // caller got a rejection instead of a ProviderResult.
+  const failing = (onCall: () => void) =>
+    new FakeFinancialDataProvider('primary', 'Primary', ['market.quote'], async () => {
+      onCall();
+      throw new Error('adapter exploded');
+    });
+
+  it('fails over, records the trail and keeps the caller on a ProviderResult', async () => {
+    const router = new ProviderRouter();
+    router.register(failing(() => undefined));
+    router.register(
+      new FakeFinancialDataProvider('fallback', 'Fallback', ['market.quote'], async () =>
+        success('fallback', 'Fallback', { value: 'f' })
+      )
+    );
+    router.setRouting({ primary: 'primary', fallback: 'fallback' });
+
+    const result = await router.execute<{ value: string }>('market.quote', { symbol: 'AAPL.US' });
+    expect(result.ok && result.provenance.providerId).toBe('fallback');
+    expect(
+      result.ok && result.provenance.failoverTrail?.map((step) => `${step.providerId}:${step.code}`)
+    ).toEqual(['primary:NETWORK_ERROR']);
+    expect(router.lastResultFor('primary')).toMatchObject({
+      ok: false,
+      errorCode: 'NETWORK_ERROR',
+    });
+  });
+
+  it('counts the throw as a breaker failure, so the next call skips the provider', async () => {
+    let primaryCalls = 0;
+    const router = new ProviderRouter({
+      now: () => 1000,
+      breaker: { failureThreshold: 1, cooldownMs: 60_000 },
+    });
+    router.register(failing(() => (primaryCalls += 1)));
+    router.register(
+      new FakeFinancialDataProvider('fallback', 'Fallback', ['market.quote'], async () =>
+        success('fallback', 'Fallback', { value: 'f' })
+      )
+    );
+    router.setRouting({ primary: 'primary', fallback: 'fallback' });
+
+    const first = await router.execute<{ value: string }>('market.quote', { symbol: 'AAPL.US' });
+    expect(first.ok && first.provenance.providerId).toBe('fallback');
+
+    const second = await router.execute<{ value: string }>('market.quote', { symbol: 'AAPL.US' });
+    expect(second.ok && second.provenance.providerId).toBe('fallback');
+    expect(second.ok && second.provenance.failoverTrail?.map((step) => step.code)).toEqual([
+      'CIRCUIT_OPEN',
+    ]);
+    expect(primaryCalls).toBe(1);
+  });
+});

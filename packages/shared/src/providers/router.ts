@@ -34,6 +34,22 @@ export interface ProviderRuntimeResult {
   errorCode?: string;
 }
 
+/**
+ * Convert a provider that THREW (instead of returning a ProviderResult) into a
+ * result the router can route on. Both invocation paths share this, so a
+ * router with a wall-clock timeout and the default one behave the same: an
+ * exception from an adapter is one failed attempt, not the end of the call.
+ */
+function providerThrew(error: unknown): ProviderResult<never> {
+  return {
+    ok: false,
+    error: {
+      code: 'NETWORK_ERROR',
+      message: error instanceof Error ? error.message : 'provider threw',
+    },
+  };
+}
+
 function unsupported(capabilityId: CapabilityId): ProviderError {
   return {
     code: 'UNSUPPORTED_CAPABILITY',
@@ -420,7 +436,17 @@ export class ProviderRouter implements FinancialProviderRouter {
     }
 
     if (!this.timeoutMs) {
-      return this.invoke<T>(provider, capabilityId, input, externalSignal);
+      // Same contract as the timeout branch below, which already turns a
+      // rejection into NETWORK_ERROR. Without this catch the exception escaped
+      // `execute()` entirely: the chain never reached the next provider, the
+      // breaker recorded nothing (a half-open probe stayed "in flight" forever
+      // and wedged that provider out of the rotation), and no trail or
+      // stale-cache downgrade was produced.
+      try {
+        return await this.invoke<T>(provider, capabilityId, input, externalSignal);
+      } catch (error) {
+        return providerThrew(error);
+      }
     }
 
     const controller = new AbortController();
@@ -449,10 +475,7 @@ export class ProviderRouter implements FinancialProviderRouter {
       },
       (error: unknown) => {
         cleanup();
-        return {
-          ok: false as const,
-          error: { code: 'NETWORK_ERROR', message: error instanceof Error ? error.message : 'provider threw' },
-        };
+        return providerThrew(error);
       }
     );
 
