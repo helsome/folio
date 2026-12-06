@@ -75,3 +75,28 @@ describe('redact', () => {
     expect(REDACTION_POLICY.toLowerCase()).toContain('key');
   });
 });
+
+describe('redact: apiKey field form', () => {
+  const key = 'aa11bb22cc33dd44ee55';
+
+  it('redacts a camelCase apiKey whose value has no recognizable prefix', () => {
+    // The existing test only used a `sk-` value, which the sk- rule caught on
+    // its own — so `apiKey` was never actually exercised.
+    expect(redact(`{"apiKey":"${key}"}`)).toBe('{"apiKey":"[REDACTED]"}');
+    expect(redact(`"API_KEY": "${key}"`)).toBe('"API_KEY": "[REDACTED]"');
+    expect(redact(`{"apikey": "${key}"}`)).toBe('{"apikey": "[REDACTED]"}');
+  });
+
+  it('keeps the quotes it matched, so the redacted JSON still parses', () => {
+    // Dropping the closing quote produced `{"api_key":"[REDACTED],"model":"x"}`.
+    const body = `{"api_key":"${key}","model":"x"}`;
+    const out = redact(body);
+    expect(out).not.toContain(key);
+    expect(JSON.parse(out)).toEqual({ api_key: '[REDACTED]', model: 'x' });
+    expect(JSON.parse(redact(`{"apiKey":"${key}"}`))).toEqual({ apiKey: '[REDACTED]' });
+  });
+
+  it('still ignores prose that only mentions an api key', () => {
+    expect(redact('AAPL.US ai key rotation')).toBe('AAPL.US ai key rotation');
+  });
+});
