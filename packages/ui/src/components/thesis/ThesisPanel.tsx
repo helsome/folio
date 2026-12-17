@@ -123,7 +123,7 @@ export const ThesisPanel: React.FC = () => {
     const [loadedTheses, loadedImpacts, loadedReport] = await Promise.all([
       loadTheses(symbol),
       loadImpacts(symbol),
-      loadResearchReport(symbol),
+      loadResearchReport({ symbol }),
     ]);
     setTheses(loadedTheses);
     setImpacts((current) => ({ ...current, [symbol]: loadedImpacts }));
@@ -157,7 +157,7 @@ export const ThesisPanel: React.FC = () => {
   const symbolImpacts = getImpactsForSymbol(impacts, symbol);
 
   const handleSaveFromReport = async () => {
-    const created = await saveThesisFromReport(symbol);
+    const created = await saveThesisFromReport({ symbol, reportId: report?.id });
     if (created) {
       setTheses((current) => [created, ...current.filter((t) => t.id !== created.id)]);
       setJustSaved(true);

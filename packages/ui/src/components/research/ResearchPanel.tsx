@@ -85,37 +85,34 @@ export const ResearchPanel: React.FC = () => {
     return () => { alive = false; };
   }, [setRuns, setActiveSymbol]);
 
+  const latestReportId = runs.find((run) => run.symbol === symbol && run.reportId)?.reportId;
+  const reportId = selectedReportId ?? latestReportId;
   useEffect(() => {
-    if (!symbol) {
-      setReports([]);
-      setReport(null);
-      setSelectedReportId(null);
-      setThesisSaved(false);
-      return;
+    let alive = true;
+    setReports([]);
+    if (symbol) {
+      void loadSymbolReports(symbol).then((loaded) => {
+        if (alive) setReports(loaded);
+      });
     }
+    return () => { alive = false; };
+  }, [symbol, latestReportId]);
+
+  useEffect(() => {
     setThesisSaved(false);
-    void loadSymbolReports(symbol).then(setReports);
-
-    if (selectedReportId) {
-      void loadResearchReport(selectedReportId).then((loaded) => {
-        if (loaded?.symbol === symbol) {
-          setReport(loaded);
-        } else {
-          setSelectedReportId(null);
-          setReport(null);
-        }
-      });
+    setReport(null);
+    if (!symbol || !reportId) {
+      setSelectedReportId(null);
       return;
     }
-
-    const latest = runs.find((run) => run.symbol === symbol && run.reportId);
-    if (latest?.reportId && (!report || report.symbol !== symbol)) {
-      setSelectedReportId(latest.reportId);
-      void loadResearchReport(latest.reportId).then((loaded) => {
-        if (loaded?.symbol === symbol) setReport(loaded);
-      });
-    }
-  }, [symbol, setReport, setReports, setSelectedReportId, runs, report, selectedReportId]);
+    let alive = true;
+    void loadResearchReport(reportId).then((loaded) => {
+      if (!alive) return;
+      if (loaded?.symbol === symbol) setReport(loaded);
+      else setSelectedReportId(null);
+    });
+    return () => { alive = false; };
+  }, [symbol, reportId, setReport, setSelectedReportId]);
 
   // Poll the newest active run for this symbol while it is non-terminal.
   const activeRun = runs.find(
@@ -132,19 +129,14 @@ export const ResearchPanel: React.FC = () => {
         return next;
       });
       if (updated.status in TERMINAL_RUN_STATUSES && updated.reportId) {
-        const loaded = await loadResearchReport(updated.reportId);
-        if (alive && loaded) {
-          setSelectedReportId(updated.reportId);
-          setReport(loaded);
-          void loadSymbolReports(updated.symbol).then(setReports);
-        }
+        setSelectedReportId(updated.reportId);
       }
     }, POLL_MS);
     return () => {
       alive = false;
       clearInterval(timer);
     };
-  }, [activeRun?.id, setRuns, setReport]);
+  }, [activeRun?.id, setRuns, setSelectedReportId]);
 
   const handleStart = async (targetSymbol = symbol) => {
     if (!targetSymbol || loading || activeRun) return;
@@ -381,14 +373,7 @@ export const ResearchPanel: React.FC = () => {
         )}
 
         {symbol && !activeRun && (
-          <RunHistory
-            runs={symbolRuns}
-            onSelect={async (reportId) => {
-              setSelectedReportId(reportId);
-              const loaded = await loadResearchReport(reportId);
-              if (loaded?.symbol === symbol) setReport(loaded);
-            }}
-          />
+          <RunHistory runs={symbolRuns} onSelect={setSelectedReportId} />
         )}
       </div>
     </div>

@@ -2071,7 +2071,9 @@ export class AgentKernelHost {
       : undefined;
 
     if (reportId) {
-      const cached = (await this.diffRepository.list()).find((diff) => diff.currentReportId === reportId);
+      const cached = (await this.diffRepository.list()).find(
+        (diff) => diff.symbol === symbol && diff.currentReportId === reportId
+      );
       if (cached) return cached;
 
       const current = await this.researchService.getReport(reportId);
