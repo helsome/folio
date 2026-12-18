@@ -114,6 +114,22 @@ describe('evidence contract identity', () => {
     expect(isEvidenceBundle({ schemaVersion: 'folio-evidence-contract/v1', sources: [], evidence: [], claims: [] })).toBe(true);
     expect(isEvidenceBundle({ schemaVersion: 'other/v1' })).toBe(false);
   });
+
+  it('rejects ambiguous identities and malformed links on reload', () => {
+    const bundle = buildEvidenceBundle(projectEvidenceRefs([
+      { capabilityId: 'market.quote', runId: 'run-1', claim: 'AAPL trades above 200', fetchedAt: 1000 },
+    ]));
+    for (const key of ['sources', 'evidence', 'claims'] as const) {
+      const rows = bundle[key];
+      expect(isEvidenceBundle({ ...bundle, [key]: [...rows, ...rows] })).toBe(false);
+      expect(isEvidenceBundle({ ...bundle, [key]: [null] })).toBe(false);
+    }
+    const claim = bundle.claims[0]!;
+    expect(isEvidenceBundle({ ...bundle, claims: [{ ...claim, claimId: ' ' }] })).toBe(false);
+    expect(isEvidenceBundle({ ...bundle, claims: [{ ...claim, evidenceIds: 'invalid' }] })).toBe(false);
+    expect(parseEvidenceBundle(JSON.stringify({ ...bundle, sources: [] }))).toBeUndefined();
+    expect(parseEvidenceBundle(JSON.stringify({ ...bundle, evidence: [] }))).toBeUndefined();
+  });
 });
 
 describe('evidence contract projections', () => {
@@ -260,6 +276,7 @@ describe('evidence bundle many-to-many mapping', () => {
       ],
     });
     expect(bundle.claims).toHaveLength(2);
+    expect(parseEvidenceBundle(serializeEvidenceBundle(bundle))).toEqual(bundle);
     for (const claim of bundle.claims) {
       expect(claim.evidenceIds).toEqual([sharedEvidenceId]);
     }
