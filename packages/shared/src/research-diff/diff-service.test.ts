@@ -5,6 +5,10 @@ import type {
   ResearchReport,
   ResearchSection,
 } from '@finagent/core'
+import { createCapabilityRegistry, defaultCapabilityFetchers } from '../capabilities/index.ts'
+import { createMarketKlineCapability } from '../capabilities/manifests/market-kline.ts'
+import { ResearchRunner } from '../research/runner.ts'
+import { LocalResearchSynthesizer } from '../research/synthesizer-local.ts'
 import { buildDiff, diffIdFor, thesisImpactFromDiff } from './diff-service.ts'
 
 function evidence(capabilityId: string, runId: string, summary: string): EvidenceRef {
@@ -49,6 +53,98 @@ function report(
     ...overrides,
   }
 }
+
+describe('Price evidence', () => {
+  function snapshot(id: string, ...refs: EvidenceRef[]) {
+    return report(id, {
+      sections: refs.map((ref) => section(ref.capabilityId, 'neutral', 'Market', 'Flat', [ref])),
+    })
+  }
+
+  const quote = (price: number) => evidence('market.quote', 'q', `[up] NVDA.US: $${price}.00`)
+  const bars = (last: number, period = '1d') => evidence('market.kline', 'k', [
+    `NVDA.US K-Line (${period})`,
+    '-----------------',
+    '1/2/2026: O$90.00 H$91.00 L$88.00 C$90.00 V12',
+    `1/3/2026: O$90.00 H$110.00 L$88.00 C$${last}.00 V15`,
+  ].join('\n'))
+  const prices = (a: ResearchReport, b: ResearchReport) =>
+    buildDiff(a, b).changes.filter((c) => c.label === 'Price')
+
+  it('does not change the thesis when only quote and kline section order changes', () => {
+    const a = snapshot('a', quote(100), bars(95))
+    const b = snapshot('b', bars(95), quote(100))
+    for (const diff of [buildDiff(a, b), buildDiff(b, a)]) {
+      expect(diff.changes).toEqual([])
+      expect(thesisImpactFromDiff(diff).direction).toBe('unchanged')
+    }
+  })
+
+  it('uses and cites the quote even when both reports lead with the same bars', () => {
+    const a = snapshot('a', bars(95), quote(100))
+    const b = snapshot('b', bars(95), quote(110))
+    expect(prices(a, b)).toMatchObject([{
+      before: 100, after: 110, material: true, direction: 'improved',
+      evidence: ['capability:market.quote run:q fetchedAt:1700000000000'],
+    }])
+  })
+
+  it('compares the final close only for kline-only reports with the same period', () => {
+    const a = snapshot('a', bars(100))
+    expect(prices(a, snapshot('b', bars(110)))).toMatchObject([{ before: 100, after: 110 }])
+    expect(prices(a, snapshot('b', bars(110, '1w')))).toEqual([])
+    expect(prices(a, snapshot('b', quote(110)))).toEqual([])
+  })
+
+  it('does not substitute a close for a missing planned quote or read a high as the last price', () => {
+    const partial = snapshot('b', bars(110))
+    partial.capabilityRuns = [{ capabilityId: 'market.quote', runId: 'q', status: 'unavailable' }]
+    expect(prices(snapshot('a', bars(100)), partial)).toEqual([])
+    const invalid = evidence('market.quote', 'q', '[down] NVDA.US: N/A\nHigh: $120.00 | Low: $90.00')
+    expect(prices(snapshot('a', quote(100)), snapshot('b', invalid))).toEqual([])
+  })
+
+  it('ignores zero placeholders without falling back to an earlier bar', () => {
+    expect(prices(snapshot('a', quote(100)), snapshot('b', quote(0)))).toEqual([])
+    expect(prices(snapshot('a', bars(100)), snapshot('b', bars(0)))).toEqual([])
+  })
+
+  it('distinguishes kline-only plans from missing quotes in runner reports', async () => {
+    async function run(strategyId: 'technical' | 'risk-review' | 'comprehensive', close: number) {
+      const kline = createMarketKlineCapability({
+        ...defaultCapabilityFetchers,
+        getKline: async ({ symbol }) => [90, close].map((price, i) => ({
+          symbol, timestamp: 1_700_000_000 + 86400 * i, open: 90, high: 110, low: 90,
+          close: price, volume: 10,
+        })),
+      })
+      const runner = new ResearchRunner({
+        registry: createCapabilityRegistry([kline]),
+        synthesizer: new LocalResearchSynthesizer(),
+      })
+      const result = await runner.run({ symbol: 'NVDA.US', strategyId, runId: strategyId })
+      return result.report!
+    }
+    const a = await run('technical', 100)
+    const b = await run('risk-review', 110)
+    const partial = await run('comprehensive', 110)
+    expect(prices(a, b)).toMatchObject([{ before: 100, after: 110, material: true }])
+    expect(prices(a, partial)).toEqual([])
+  })
+
+  it('keeps target price changes separate from market prices', () => {
+    const ratings = (target: number) =>
+      evidence('company.ratings', 'r', `Ratings for NVDA.US: consensus buy target $${target}.00.`)
+    const diff = buildDiff(snapshot('a', ratings(140)), snapshot('b', ratings(160)))
+    expect(diff.changes.map((c) => c.label)).toEqual(['Target price'])
+  })
+
+  it('skips prices for conflicting known instrument ids', () => {
+    const a = snapshot('a', { ...quote(100), instrumentId: 'XNAS:NVDA' })
+    const b = snapshot('b', { ...quote(110), instrumentId: 'XFRA:NVD' })
+    expect(prices(a, b)).toEqual([])
+  })
+})
 
 /** The canonical fixture pair: every change class present, all deterministic. */
 function fixturePair(): { previous: ResearchReport; current: ResearchReport } {
