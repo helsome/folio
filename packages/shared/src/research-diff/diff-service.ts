@@ -245,10 +245,8 @@ const RATING_DISPLAY: Record<string, string> = {
 }
 
 /**
- * Extract at most one value per metric kind from a report's evidence
- * summaries (first match wins, deterministic order: rating, target price, PE,
- * price). Only summaries of succeeded capability runs are attached as
- * evidence refs, so a metric can only come from real data.
+ * First match wins for rating, target price and PE. Market prices need
+ * source selection across sections and are handled separately below.
  */
 function extractReportMetrics(report: ResearchReport): Partial<Record<MetricKind, ExtractedMetric>> {
   const found: Partial<Record<MetricKind, ExtractedMetric>> = {}
@@ -269,24 +267,57 @@ function extractReportMetrics(report: ResearchReport): Partial<Record<MetricKind
         const pe = extractNumber(summary, /\bPE\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/i)
         if (pe !== undefined) found.pe = { kind: 'pe', value: pe, source: sourceOf(ref) }
       }
-      if (found.price === undefined) {
-        const price = extractPrice(summary)
-        if (price !== undefined) found.price = { kind: 'price', value: price, source: sourceOf(ref) }
-      }
     }
   }
   return found
 }
 
-function extractPrice(summary: string): number | undefined {
-  // Target-price summaries would otherwise read the consensus target as price.
-  if (/target\b/i.test(summary)) return undefined
-  // Kline summaries render closes as C$123.45 — take the first (deterministic).
-  const close = /\bC\$([0-9]+(?:\.[0-9]+)?)/i.exec(summary)
-  if (close) return Number(close[1])
-  // Quote summaries lead with the last price, e.g. "[up] NVDA.US: $128.45".
-  const dollar = /\$([0-9]+(?:\.[0-9]+)?)/.exec(summary)
-  return dollar ? Number(dollar[1]) : undefined
+interface ReportPrice extends ExtractedMetric {
+  period?: string
+  instrumentId?: string
+}
+
+function extractPrice(report: ResearchReport): ReportPrice | undefined {
+  const refs = report.sections.flatMap((section) => section.evidence)
+  const quote = refs.find((ref) => ref.capabilityId === 'market.quote')
+  // A planned quote can be missing from a partial report. A close must
+  // never silently stand in for it. Kline-only strategies still use closes.
+  const useQuote = quote !== undefined ||
+    report.capabilityRuns.some((run) => run.capabilityId === 'market.quote')
+  const ref = useQuote ? quote : refs.find((ref) => ref.capabilityId === 'market.kline')
+  if (!ref?.summary) return undefined
+  if (report.instrumentId && ref.instrumentId && report.instrumentId !== ref.instrumentId) return undefined
+
+  const lines = ref.summary.trim().split(/\r?\n/)
+  let period: string | undefined
+  let value: number | undefined
+  if (useQuote) {
+    // Only the first line carries lastPrice. Later lines include high/low.
+    value = extractNumber(lines[0], /^\[(?:up|down)\] .+: \$([0-9]+(?:\.[0-9]+)?)$/)
+  } else {
+    period = /^.+ K-Line \(([^)]+)\)$/.exec(lines[0])?.[1]
+    if (!period) return undefined
+    // The manifest prints the last five bars in order, most recent last.
+    value = extractNumber(lines[lines.length - 1], /\bC\$([0-9]+(?:\.[0-9]+)?)\s+V/)
+  }
+  // Providers can emit zero placeholders for missing trades or closes.
+  if (value === undefined || value <= 0) return undefined
+  return {
+    kind: 'price',
+    value,
+    period,
+    instrumentId: ref.instrumentId ?? report.instrumentId,
+    source: sourceOf(ref),
+  }
+}
+
+function comparePrices(previous: ResearchReport, current: ResearchReport): ResearchChange | undefined {
+  const a = extractPrice(previous)
+  const b = extractPrice(current)
+  if (!a || !b) return undefined
+  if (a.source.capabilityId !== b.source.capabilityId || a.period !== b.period) return undefined
+  if (a.instrumentId && b.instrumentId && a.instrumentId !== b.instrumentId) return undefined
+  return compareNumberMetric(a, b, 'technical', PRICE_LABEL, 'improved')
 }
 
 function extractRating(summary: string): string | undefined {
@@ -310,7 +341,7 @@ function compareMetrics(previous: ResearchReport, current: ResearchReport): Rese
 
   const pe = compareNumberMetric(prev.pe, cur.pe, 'valuation', 'PE ratio', 'worsened')
   if (pe) changes.push(pe)
-  const price = compareNumberMetric(prev.price, cur.price, 'technical', PRICE_LABEL, 'improved')
+  const price = comparePrices(previous, current)
   if (price) changes.push(price)
   const target = compareNumberMetric(
     prev.targetPrice,
