@@ -3,6 +3,23 @@ import type { today as enToday } from '../en-US/today.ts';
 
 /** Today dashboard — Simplified Chinese (glossary-aligned §25, §31–32). */
 export const today = {
+  showAllReviews: '查看全部待复核项',
+  showFewerReviews: '收起待复核项',
+  openWatchlist: '打开自选列表',
+  quoteUnavailable: '行情暂不可用',
+  trendSummary: '{{count}} 个收盘价 · {{change}}',
+  totalPnL: '累计盈亏',
+  overview: '今日概览',
+  totalAssets: '总资产',
+  marketValue: '市值',
+  sortedByUpdated: '按更新时间排序',
+  holdingsPerformance: '持仓表现',
+  lastPrice: '最新价',
+  dayChange: '今日涨跌',
+  recentTrend: '近 30 个交易日',
+  assetWeight: '资产占比',
+  noUpcomingEvents: '近期暂无事件。',
+  noTheses: '在研究中保存投资逻辑后，可在这里进行复核。',
   // hero
   quietWorkspace: '安静工作区',
   greeting: '早上好',

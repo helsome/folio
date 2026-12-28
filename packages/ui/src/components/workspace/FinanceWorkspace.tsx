@@ -2,7 +2,8 @@ import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import type { WorkspaceView } from '@finagent/core';
-import { navSectionAtom, activeSymbolAtom, activeViewAtom } from '../../atoms';
+import { navSectionAtom, activeSymbolAtom, activeViewAtom, watchlistAtom } from '../../atoms';
+import { Button } from '../primitives/Button';
 import { SecurityHeader } from './SecurityHeader';
 import { OverviewView } from './OverviewView';
 import { FinancialsView } from './FinancialsView';
@@ -20,15 +21,9 @@ import { DiscoverView } from '../discover/DiscoverView';
 import { EvaluationCenter } from '../evaluation/EvaluationCenter';
 import { EventsView } from '../events/EventsView';
 import { ProfileSecurityView } from '../profile/ProfileSecurityView';
-import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
-const WORKSPACE_TABS: { value: WorkspaceView; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'chart', label: 'Chart' },
-  { value: 'financials', label: 'Financials' },
-  { value: 'news', label: 'News' },
-];
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 
-
+const WORKSPACE_TABS = ['overview', 'chart', 'financials', 'news'] as const;
 
 export const FinanceWorkspace: React.FC = () => {
   const navSection = useAtomValue(navSectionAtom);
@@ -90,33 +85,63 @@ const SecurityWorkspace: React.FC = () => {
   const activeView = useAtomValue(activeViewAtom);
   const setActiveView = useSetAtom(activeViewAtom);
 
-  if (!activeSymbol) {
-    return (
-      <div className="flex h-full items-center justify-center bg-[#f7f8fa] p-6 text-center">
-        <div className="w-full max-w-md rounded-[16px] border border-[var(--mac-border)] bg-white px-8 py-10 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          <div className="text-[15px] font-semibold text-foreground/80">
-          {t('security.workspace.emptyTitle')}
-          </div>
-          <div className="mx-auto mt-2 max-w-sm text-[12px] leading-5 text-foreground/48">
-            {t('security.workspace.emptySubtitle')}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (!activeSymbol) return <SecurityPicker />;
 
   return (
-    <div className="folio-security-workspace flex h-full flex-col bg-[#f7f8fa]">
-      <SecurityHeader />
-      <div className="border-b border-[var(--mac-border)] bg-white px-4">
-        <Tabs value={activeView} onValueChange={(value) => setActiveView(value as WorkspaceView)}>
-          <TabsList className="gap-0 border-0">
-            {WORKSPACE_TABS.map((tab) => <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>)}
+    <div className="folio-security-workspace flex h-full flex-col bg-background">
+      <SecurityHeader key={activeSymbol} />
+      <Tabs
+        className="flex min-h-0 flex-1 flex-col"
+        value={activeView === 'portfolio' ? 'overview' : activeView}
+        onValueChange={(value) => setActiveView(value as WorkspaceView)}
+      >
+        <div className="shrink-0 overflow-x-auto border-b border-border bg-surface px-3">
+          <TabsList aria-label={t('navigation.workspaceTabs')} className="border-0">
+            {WORKSPACE_TABS.map((view) => (
+              <TabsTrigger key={view} value={view} className="whitespace-nowrap">
+                {t(`security.workspace.${view}`)}
+              </TabsTrigger>
+            ))}
           </TabsList>
-        </Tabs>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <ActiveView view={activeView} symbol={activeSymbol} />
+        </div>
+        {WORKSPACE_TABS.map((view) => (
+          <TabsContent key={view} value={view} className="mt-0 min-h-0 flex-1 overflow-y-auto">
+            <ActiveView view={view} symbol={activeSymbol} />
+          </TabsContent>
+        ))}
+      </Tabs>
+    </div>
+  );
+};
+
+const SecurityPicker: React.FC = () => {
+  const { t } = useTranslation();
+  const watchlist = useAtomValue(watchlistAtom);
+  const setActiveSymbol = useSetAtom(activeSymbolAtom);
+  const setNavSection = useSetAtom(navSectionAtom);
+
+  return (
+    <div className="flex h-full items-center justify-center bg-surface p-6 text-center">
+      <div className="w-full max-w-md">
+        <h1 className="text-lg font-semibold">{t('security.workspace.emptyTitle')}</h1>
+        <p className="mx-auto mt-2 max-w-sm text-[13px] leading-5 text-text-muted">
+          {t('security.workspace.emptySubtitle')}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {watchlist.slice(0, 4).map((symbol) => (
+            <Button key={symbol} variant="outline" size="sm" onClick={() => setActiveSymbol(symbol)}>
+              {symbol}
+            </Button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <Button variant="link" size="sm" onClick={() => setNavSection('today')}>
+            {t('today.overview')}
+          </Button>
+          <Button variant="link" size="sm" onClick={() => setNavSection('discover')}>
+            {t('security.workspace.goDiscover')}
+          </Button>
+        </div>
       </div>
     </div>
   );

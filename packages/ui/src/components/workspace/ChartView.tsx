@@ -43,6 +43,7 @@ export function ChartView() {
     }
 
     setStatus('loading');
+    setBars([]);
     setError(null);
     setSource(undefined);
 
@@ -114,8 +115,8 @@ export function ChartView() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 bg-[#f7f8fa] p-4">
-      <div className="flex items-center gap-1 rounded-[12px] border border-[var(--mac-border)] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.035)]">
+    <div className="flex h-full min-h-[260px] flex-col bg-surface">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border px-4 py-2">
         {PERIODS.map((value) => (
           <button
             key={value}
@@ -123,8 +124,8 @@ export function ChartView() {
             aria-pressed={period === value}
             className={`h-6 rounded-[6px] px-2.5 text-[11.5px] font-medium tabular-nums transition-smooth ${
               period === value
-                ? 'bg-[#0052ff] text-white'
-                : 'text-text-muted hover:bg-[#f0f2f5] hover:text-foreground'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-text-muted hover:bg-surface-hover hover:text-foreground'
             }`}
           >
             {value}
@@ -140,7 +141,7 @@ export function ChartView() {
           />
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-hidden rounded-[14px] border border-[var(--mac-border)] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.035)]">{body}</div>
+      <div className="min-h-0 flex-1 overflow-hidden bg-surface">{body}</div>
     </div>
   );
 }

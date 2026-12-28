@@ -1,5 +1,22 @@
 /** Today dashboard (spec §25, §31–32). */
 export const today = {
+  showAllReviews: 'Show all reviews',
+  showFewerReviews: 'Show fewer reviews',
+  openWatchlist: 'Open watchlist',
+  quoteUnavailable: 'Quote unavailable',
+  trendSummary: '{{count}} daily closes · {{change}}',
+  totalPnL: 'Total P&L',
+  overview: 'Today’s overview',
+  totalAssets: 'Total assets',
+  marketValue: 'Market value',
+  sortedByUpdated: 'Newest updates first',
+  holdingsPerformance: 'Holdings performance',
+  lastPrice: 'Last price',
+  dayChange: 'Day change',
+  recentTrend: '30 trading days',
+  assetWeight: 'Asset weight',
+  noUpcomingEvents: 'No upcoming events.',
+  noTheses: 'Save an investment thesis from Research to start reviewing it here.',
   // hero
   quietWorkspace: 'Quiet workspace',
   greeting: 'Good morning',

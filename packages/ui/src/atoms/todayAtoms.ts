@@ -2,6 +2,9 @@ import { atom } from 'jotai'
 import type { CalendarEvent, InvestmentThesis, Quote } from '@finagent/core'
 import { quoteCacheAtomFamily, watchlistAtom } from './quoteAtoms'
 
+/** Temporary thesis selection shared by Today and the research assistant. */
+export const todayReviewIdAtom = atom<string | null>(null)
+
 /**
  * "Today" dashboard selectors (spec §31–32).
  *

@@ -27,7 +27,10 @@ const DASH = '\u2014';
 const formatPercent = (value: number): string =>
   `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
 
-export const Watchlist: React.FC<{ showHeader?: boolean }> = ({ showHeader = true }) => {
+export const Watchlist: React.FC<{ showHeader?: boolean; compact?: boolean }> = ({
+  showHeader = true,
+  compact = false,
+}) => {
   const { t } = useTranslation();
   const client = useFinagentClient();
   const watchlist = useAtomValue(watchlistAtom);
@@ -118,7 +121,7 @@ export const Watchlist: React.FC<{ showHeader?: boolean }> = ({ showHeader = tru
             </span>
           </div>
         )}
-        <div className="flex gap-1.5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5">
           <Input
             value={newSymbol}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -126,11 +129,12 @@ export const Watchlist: React.FC<{ showHeader?: boolean }> = ({ showHeader = tru
               setError('');
             }}
             onKeyDown={handleKeyDown}
+            aria-label={t('navigation.watchlistAddSymbol')}
             placeholder="AAPL.US"
             error={error}
-            className="h-8 flex-1 text-[12px]"
+            className="h-8 w-full min-w-0 text-[12px]"
           />
-          <Button size="icon" onClick={handleAddSymbol} aria-label={t('navigation.watchlistAddSymbol')}>
+          <Button type="button" size="icon" onClick={handleAddSymbol} aria-label={t('navigation.watchlistAddSymbol')}>
             <CirclePlus className="h-4 w-4" strokeWidth={1.8} />
           </Button>
         </div>
@@ -142,6 +146,7 @@ export const Watchlist: React.FC<{ showHeader?: boolean }> = ({ showHeader = tru
             key={symbol}
             symbol={symbol}
             name={resolveName(symbol)}
+            compact={compact}
             active={symbol === activeSymbol}
             onSelect={() => {
               setActiveSymbol(symbol);
@@ -164,6 +169,7 @@ export const Watchlist: React.FC<{ showHeader?: boolean }> = ({ showHeader = tru
 interface WatchlistRowProps {
   symbol: string;
   name: string;
+  compact: boolean;
   active: boolean;
   onSelect: () => void;
   onRemove: () => void;
@@ -172,6 +178,7 @@ interface WatchlistRowProps {
 const WatchlistRow: React.FC<WatchlistRowProps> = ({
   symbol,
   name,
+  compact,
   active,
   onSelect,
   onRemove,
@@ -189,6 +196,10 @@ const WatchlistRow: React.FC<WatchlistRowProps> = ({
 
   const quote = cache.data;
   const loading = !quote && !cache.error;
+  const companyName = name.toUpperCase() !== symbol ? name : null;
+  const quoteErrorLabel = compact
+    ? t('navigation.watchlistQuoteUnavailable')
+    : t('security.header.quoteUnavailable', { error: cache.error });
   const changeColor = quote
     ? quote.change >= 0
       ? 'var(--positive)'
@@ -200,10 +211,11 @@ const WatchlistRow: React.FC<WatchlistRowProps> = ({
       role="button"
       tabIndex={0}
       aria-label={symbol}
+      title={companyName ?? undefined}
       data-testid={`watchlist-row-${symbol}`}
       onClick={onSelect}
       onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
+        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault();
           onSelect();
         }
@@ -219,7 +231,7 @@ const WatchlistRow: React.FC<WatchlistRowProps> = ({
           <span className="text-[12px] font-bold uppercase tracking-tight text-foreground">
             {symbol}
           </span>
-          <span className="truncate text-[11px] text-foreground/48">{name}</span>
+          {!compact && companyName && <span className="truncate text-[11px] text-foreground/48">{companyName}</span>}
         </div>
       </div>
 
@@ -238,11 +250,11 @@ const WatchlistRow: React.FC<WatchlistRowProps> = ({
         ) : (
           <div
             className="text-[12px] text-foreground/40"
-            title={cache.error ? t('security.header.quoteUnavailable', { error: cache.error }) : undefined}
+            title={cache.error ? quoteErrorLabel : undefined}
           >
             {DASH}
             {cache.error && (
-              <div className="text-[10px]" data-testid={`watchlist-error-${symbol}`}>
+              <div className={compact ? 'sr-only' : 'text-[10px]'} data-testid={`watchlist-error-${symbol}`}>
                 {t('navigation.watchlistQuoteUnavailable')}
               </div>
             )}
@@ -255,7 +267,7 @@ const WatchlistRow: React.FC<WatchlistRowProps> = ({
           e.stopPropagation();
           onRemove();
         }}
-        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground/38 opacity-0 transition-smooth hover:bg-foreground/8 hover:text-[var(--negative)] group-hover:opacity-100"
+        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground/38 opacity-0 transition-smooth hover:bg-foreground/8 hover:text-[var(--negative)] group-hover:opacity-100 focus-visible:opacity-100"
         aria-label={t('navigation.watchlistRemoveSymbol', { symbol })}
       >
         <X className="h-3 w-3" strokeWidth={1.8} />

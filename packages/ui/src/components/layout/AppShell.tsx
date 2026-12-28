@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TitleBar } from './TitleBar';
 import { KernelBridge } from '../kernel/KernelBridge';
 import { WorkbenchShell } from './WorkbenchShell';
@@ -43,6 +44,7 @@ export const AppShell: React.FC<AppShellProps> = ({ client = fallbackClient }) =
 };
 
 const LongBridgeBanner: React.FC = () => {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<LongBridgeStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const client = useFinagentClient();
@@ -68,18 +70,23 @@ const LongBridgeBanner: React.FC = () => {
     return null;
   }
 
-  const message = error ?? status?.message ?? 'LongBridge CLI status is unavailable.';
-  const action = status?.action ?? 'Install LongBridge CLI and run longbridge auth login.';
-  // `timeout` is a transient pause, not a setup problem: the CLI is installed
-  // and authenticated, the call just did not come back in time.
-  const paused = status?.status === 'rate_limited' || status?.status === 'timeout';
-  const title = paused ? 'LongBridge paused: ' : 'LongBridge setup needed: ';
+  const summary = {
+    not_installed: t('connections.cliMissing'),
+    not_authed: t('connections.cliSignIn'),
+    rate_limited: t('connections.rateLimited'),
+    timeout: t('connections.timedOut'),
+  };
+  const reason = status?.status;
+  const title = reason && Object.hasOwn(summary, reason)
+    ? summary[reason as keyof typeof summary]
+    : t('connections.cliUnavailable');
 
   return (
-    <div className="folio-banner border-b px-4 py-2">
-      <span className="font-semibold text-foreground">{title}</span>
-      <span className="text-foreground/78">{message}</span>
-      <span className="ml-2 text-foreground/54">{action}</span>
-    </div>
+    <details className="folio-banner border-b px-4 py-2">
+      <summary className="cursor-pointer font-medium">{title}</summary>
+      <div className="mt-1 select-text text-text-muted">
+        {error ?? status?.message} {status?.action}
+      </div>
+    </details>
   );
 };

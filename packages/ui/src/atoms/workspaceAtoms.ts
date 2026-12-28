@@ -1,5 +1,5 @@
 import { compareSymbolsAtom } from './compareAtoms';
-import { atom } from 'jotai';
+import { atom, type SetStateAction } from 'jotai';
 import type { WorkspaceContext, WorkspaceView } from '@finagent/core';
 import { persistedAtom } from '../lib/persistedPrefs';
 
@@ -45,8 +45,26 @@ export type NavSection =
 
 export const navSectionAtom = persistedAtom<NavSection>('navSection', 'sessions');
 
-/** Whether the Agent Panel is visible (collapse/expand in the shell). */
-export const agentPanelVisibleAtom = persistedAtom<boolean>('agentPanelVisible', true);
+const dockedAgentVisibleAtom = persistedAtom<boolean>('agentPanelVisible', true);
+const drawerAgentVisibleAtom = atom(false);
+const agentDrawerModeStateAtom = atom(false);
+
+/** The narrow-screen drawer opens on demand, independently of the dock preference. */
+export const agentDrawerModeAtom = atom(
+  (get) => get(agentDrawerModeStateAtom),
+  (_get, set, enabled: boolean) => {
+    set(agentDrawerModeStateAtom, enabled);
+    if (!enabled) set(drawerAgentVisibleAtom, false);
+  },
+);
+
+/** Whether the Agent Panel is visible in the current shell layout. */
+export const agentPanelVisibleAtom = atom(
+  (get) => get(get(agentDrawerModeAtom) ? drawerAgentVisibleAtom : dockedAgentVisibleAtom),
+  (get, set, visible: SetStateAction<boolean>) => {
+    set(get(agentDrawerModeAtom) ? drawerAgentVisibleAtom : dockedAgentVisibleAtom, visible);
+  },
+);
 /** Active tab within the Settings section. */
 export type SettingsTab =
   | 'general'

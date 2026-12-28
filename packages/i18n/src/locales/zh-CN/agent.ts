@@ -4,14 +4,33 @@ import type { agent as enAgent } from '../en-US/agent.ts';
 /** Agent panel + chat chrome — Simplified Chinese. */
 export const agent = {
   panel: {
-    title: 'Agent Copilot',
+    title: '研究助手',
     collapsePanel: '收起面板',
-    inputPlaceholder: '向 Copilot 提问…',
+    inputPlaceholder: '向研究助手提问…',
     inputRunningPlaceholder: 'Agent 运行中…',
     sendMessage: '发送消息',
     stop: '停止',
     agentRunning: 'Agent 运行中',
     thinking: '思考中…',
+  },
+  review: {
+    title: '投资逻辑复核',
+    backToChat: '返回对话',
+    openedThesis: '正在复核 {{symbol}}',
+    lastReviewed: '上次复核 · {{date}}',
+    neverReviewed: '尚未复核',
+    previousThesis: '上次复核时的判断',
+    currentThesis: '当前投资逻辑',
+    updated: '更新于 · {{date}}',
+    evidenceNeeded: '还需要哪些证据？',
+    recordedEvidence: '已记录的证据',
+    evidenceEmpty: '这条投资逻辑尚无证据记录。',
+    evidencePrompt: '近期有哪些证据支持或挑战 {{symbol}} 的投资逻辑？',
+    riskPrompt: '什么情况会推翻 {{symbol}} 的投资逻辑？',
+    promptLabel: '复核提问',
+    draftInChat: '在对话中起草',
+    contextHeading: '{{symbol}} 的已保存投资逻辑',
+    clearDraftContext: '移除复核上下文',
   },
   runtime: {
     unavailable: 'Agent 不可用',
@@ -26,6 +45,7 @@ export const agent = {
     detailsLabel: '高级详情',
   },
   empty: {
+    startFailed: '无法创建会话。',
     body: '开始新会话，让 Agent 为你探索市场。',
     createSession: '创建新会话',
   },

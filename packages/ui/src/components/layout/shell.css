@@ -1,0 +1,396 @@
+.folio-native-titlebar {
+  height: 34px;
+  flex: 0 0 34px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.folio-workbench {
+  --focus-border: var(--accent);
+  --separator-border: var(--border);
+}
+
+.folio-navigation {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.folio-nav-brand-row {
+  display: flex;
+  min-height: 68px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-inline: 20px 14px;
+}
+
+.folio-nav-brand {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 9px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  color: var(--foreground);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1;
+}
+
+.folio-nav-brand svg {
+  color: var(--accent);
+}
+
+.folio-shell-icon-button {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--foreground-muted);
+}
+
+.folio-shell-icon-button:hover,
+.folio-shell-icon-button[data-state="open"] {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}
+
+.folio-shell-icon-button[data-current="true"] {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}
+
+.folio-nav-content,
+.folio-nav-scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.folio-nav-scroll {
+  overflow: auto;
+  padding: 0 14px 4px;
+}
+
+.folio-nav-item {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--foreground-muted);
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: start;
+}
+
+.folio-nav-item svg {
+  flex: 0 0 auto;
+}
+
+.folio-nav-item span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folio-nav-item:hover,
+.folio-nav-item[aria-current="page"] {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}
+
+.folio-nav-item[aria-current="page"] {
+  font-weight: 650;
+}
+
+.folio-nav-group {
+  flex: 0 0 auto;
+  margin-top: 19px;
+}
+
+.folio-nav-group-label {
+  display: flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--foreground-muted);
+  font-size: 12px;
+  text-align: start;
+}
+
+.folio-nav-group-label:hover {
+  background: var(--surface-hover);
+}
+
+.folio-nav-scroll :is(button, [role="button"]):focus-visible {
+  outline-offset: -2px;
+}
+
+.folio-nav-group-label svg {
+  opacity: .72;
+}
+
+.folio-nav-group-label[data-state="closed"] svg {
+  rotate: -90deg;
+}
+
+.folio-nav-footer {
+  flex: 0 0 auto;
+  padding: 10px 14px 14px;
+}
+
+.folio-nav-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.folio-nav-footer-row .folio-nav-item {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.folio-nav-context {
+  flex: 0 0 auto;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.folio-nav-context h2 {
+  margin: 0;
+  padding-inline: 12px;
+  color: var(--foreground-muted);
+  font: 600 12px/1.4 var(--font-sans-stack);
+}
+
+.folio-nav-context-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.folio-nav-watchlist .folio-watchlist-header {
+  padding: 6px 0;
+}
+
+.folio-nav-watchlist .folio-watchlist-list {
+  max-height: 126px;
+  padding: 3px 0;
+}
+
+.folio-nav-watchlist .folio-watchlist-row {
+  min-height: 34px;
+  margin-inline: 0;
+  padding-inline: 7px;
+}
+
+.folio-nav-watchlist .folio-watchlist-row button:focus-visible {
+  opacity: 1;
+}
+
+.folio-nav-sessions {
+  max-height: 116px;
+  overflow-y: auto;
+}
+
+.folio-nav-sessions p {
+  margin: 2px 0 0;
+  padding: 3px 12px;
+  color: var(--foreground-muted);
+  font-size: 12px;
+}
+
+.folio-nav-session {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.folio-nav-session-select {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 8px;
+  color: var(--foreground-muted);
+  font-size: 12px;
+  text-align: start;
+}
+
+.folio-nav-session-select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folio-nav-session-select:hover,
+.folio-nav-session-select[aria-pressed="true"] {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}
+
+.folio-nav-session-delete {
+  opacity: 0;
+}
+
+.folio-nav-session:hover .folio-nav-session-delete,
+.folio-nav-session:focus-within .folio-nav-session-delete {
+  opacity: 1;
+}
+
+.folio-nav-session-delete:hover {
+  color: var(--negative);
+}
+
+.folio-navigation[data-compact="true"] .folio-nav-brand-row {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.folio-navigation[data-compact="true"] :is(.folio-nav-scroll, .folio-nav-footer) {
+  padding-inline: 7px;
+}
+
+.folio-navigation[data-compact="true"] .folio-nav-item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.folio-navigation[data-compact="true"] .folio-nav-group {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+
+.folio-navigation[data-compact="true"] .folio-nav-footer-row {
+  flex-direction: column;
+  align-items: center;
+}
+
+.folio-location-bar {
+  display: flex;
+  height: var(--folio-topbar-height, 58px);
+  min-width: 0;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: max(12px, 4%);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.folio-location-trail {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.folio-location-trail svg {
+  flex: 0 0 auto;
+  color: var(--foreground-muted);
+}
+
+.folio-location-parent,
+.folio-location-current {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folio-location-parent {
+  color: var(--foreground-muted);
+}
+
+button.folio-location-parent:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.folio-location-current {
+  font-weight: 650;
+}
+
+.folio-location-bar .folio-location-agent-button {
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.folio-workbench-backdrop {
+  position: absolute;
+  z-index: var(--z-index-panel);
+  inset: 0;
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+
+.folio-workbench-drawer {
+  position: absolute;
+  z-index: var(--z-index-panel);
+  inset-block: 0;
+  overflow: hidden;
+  background: var(--surface-muted);
+  box-shadow: 0 8px 32px color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+
+.folio-workbench-drawer[data-side="left"] {
+  inset-inline-start: 0;
+  width: min(284px, calc(100% - 40px));
+}
+
+.folio-workbench-drawer[data-side="right"] {
+  inset-inline-end: 0;
+  width: min(352px, 100%);
+}
+
+.folio-workbench-drawer:focus {
+  outline: none;
+}
+
+@media (max-width: 560px) {
+  .folio-location-trail {
+    gap: 6px;
+  }
+
+  .folio-location-bar .folio-location-agent-button {
+    width: 32px;
+    padding: 0;
+  }
+
+  .folio-location-agent-button span {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .folio-nav-session-delete {
+    opacity: 1;
+  }
+}

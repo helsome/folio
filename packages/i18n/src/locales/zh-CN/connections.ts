@@ -3,6 +3,11 @@ import type { connections as enConnections } from '../en-US/connections.ts';
 
 /** Connections / providers surface — Simplified Chinese. Provider & model ids stay untranslated (§11). */
 export const connections = {
+  cliMissing: '未检测到 LongBridge CLI，部分行情数据不可用。',
+  cliSignIn: '请运行 longbridge auth login 登录 LongBridge。',
+  rateLimited: 'LongBridge 请求达到频率限制，行情暂时停更。',
+  timedOut: 'LongBridge 请求超时，请稍后重试。',
+  cliUnavailable: 'LongBridge 暂不可用。',
   title: '连接',
   enabled: '已启用',
   configure: '配置',

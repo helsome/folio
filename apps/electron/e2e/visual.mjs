@@ -108,7 +108,7 @@ async function main() {
     await page.locator('[data-testid="today-view"]').waitFor({ timeout: 15_000 });
     await capture('today', 1440, 900);
 
-    await page.getByRole('button', { name: 'Portfolio', exact: true }).click();
+    await page.getByTestId('sidebar').getByRole('button', { name: 'Portfolio', exact: true }).click();
     await page.waitForTimeout(1200);
     await capture('portfolio', 1440, 900);
 
@@ -117,7 +117,6 @@ async function main() {
     await capture('discover', 1280, 800);
 
     await page.getByRole('button', { name: 'Workspace', exact: true }).click();
-    await page.getByRole('button', { name: 'Watchlist', exact: true }).click();
     await page.locator('[data-testid="watchlist-row-NVDA.US"]').first().click();
     await page.locator('[data-testid="security-header-symbol"]').filter({ hasText: 'NVDA.US' }).waitFor({ timeout: 15_000 });
     await capture('security-workbench', 1440, 900);
@@ -143,7 +142,8 @@ async function main() {
     await page.getByText('Skills', { exact: true }).first().waitFor({ timeout: 15_000 });
     await capture('skills', 1280, 800);
 
-    await page.getByRole('button', { name: 'Evaluation', exact: true }).click();
+    await page.getByTestId('sidebar').getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Evaluation', exact: true }).click();
     await page.locator('[data-testid="evaluation-center"]').waitFor({ timeout: 15_000 });
     await capture('evaluation', 1280, 800);
 
@@ -163,7 +163,8 @@ async function main() {
     await page.locator('[data-testid="events-view"]').waitFor({ timeout: 15_000 });
     await capture('events', 1440, 900);
 
-    await page.getByRole('button', { name: 'Profile & Security', exact: true }).click();
+    await page.getByTestId('sidebar').getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Profile & Security', exact: true }).click();
     await page.locator('[data-testid="profile-view"]').waitFor({ timeout: 15_000 });
     await capture('profile', 1280, 800);
 

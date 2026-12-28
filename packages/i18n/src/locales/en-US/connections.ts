@@ -2,6 +2,11 @@ import type { NamespaceResource } from '../keys.ts';
 
 /** Connections / providers surface (spec §11, §14). Provider & model ids stay untranslated (§11). */
 export const connections = {
+  cliMissing: 'LongBridge CLI not detected. Some market data is unavailable.',
+  cliSignIn: 'Sign in to LongBridge using longbridge auth login.',
+  rateLimited: 'LongBridge has paused market data requests due to rate limits.',
+  timedOut: 'LongBridge timed out. Try again later.',
+  cliUnavailable: 'LongBridge is unavailable.',
   title: 'Connections',
   enabled: 'Enabled',
   configure: 'Configure',

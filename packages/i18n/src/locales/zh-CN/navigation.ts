@@ -3,6 +3,13 @@ import type { navigation as enNavigation } from '../en-US/navigation.ts';
 
 /** Global navigation rail + shell chrome — Simplified Chinese (glossary-aligned §61). */
 export const navigation = {
+  marketGroup: '市场',
+  portfolioGroup: '组合',
+  researchGroup: '研究工具',
+  breadcrumbAria: '当前位置',
+  expandSidebar: '展开侧栏',
+  collapseSidebar: '收起侧栏',
+  more: '更多',
   today: '今日',
   discover: '机会发现',
   workspace: '工作台',

@@ -15,7 +15,11 @@ beforeAll(async () => {
   restore = installHappyDom().restore;
   ({ PortfolioSection } = await import('./PortfolioSection'));
 });
-afterAll(() => restore());
+afterAll(async () => {
+  // Radix restores focus on the next task after the import dialog unmounts.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  restore();
+});
 
 /**
  * Account totals present, holdings missing. `portfolioFailureFromSnapshot`

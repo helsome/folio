@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider, createStore } from 'jotai'
-import type { AlertTriggerEvent, PortfolioSnapshot, Quote } from '@finagent/core'
+import type { AlertTriggerEvent, InvestmentThesis, Kline, PortfolioSnapshot, Quote } from '@finagent/core'
 import {
   formatCurrency,
   formatShortDate,
@@ -14,7 +14,9 @@ import { fallbackClient, FinagentClientProvider, type FinagentClient } from '../
 import { installHappyDom } from '../../test/setupHappyDom'
 import { makeTestI18n, I18nextProvider } from '../../test/i18nTest'
 import { TodayView } from './TodayView'
+import { activeSymbolAtom, agentPanelVisibleAtom, watchlistAtom } from '../../atoms'
 import { portfolioCacheAtom } from '../../atoms/portfolioAtoms'
+import { todayReviewIdAtom } from '../../atoms/todayAtoms'
 
 let restoreDom: (() => void) | undefined
 
@@ -118,7 +120,7 @@ describe('TodayView', () => {
     }
   })
 
-  it('renders portfolio + movers data without NaN/undefined', async () => {
+  it('renders the asset summary and watchlist without NaN/undefined', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -135,18 +137,12 @@ describe('TodayView', () => {
     await flushAsync()
 
     const text = container.textContent ?? ''
-    expect(text).toContain('Today')
+    expect(text).toContain('Today’s overview')
     expect(text).toContain('Portfolio')
-    expect(text).toContain('Watchlist movers')
-    // Real portfolio value renders through the currency formatter — the same
-    // one the PortfolioCard uses (@finagent/i18n formatCurrency, locale
-    // pinned to the i18n default). Comparing against lib/money's
-    // system-locale formatMoney made this assertion host-dependent
-    // ("US$12,345.67" on zh-CN Windows vs "$12,345.67" in the card).
+    expect(text).toContain('Watchlist')
+    expect(container.querySelector('[data-testid="today-watchlist-activity"]')?.textContent).toContain('-3.1%')
     expect(text).toContain(formatCurrency(SNAPSHOT.totalAssets, SNAPSHOT.baseCurrency))
-    // Top absolute mover (TSLA -3.1%) surfaces with its symbol.
     expect(text).toContain('TSLA.US')
-    // Numerics are optional-domain values — nothing may render as JS garbage.
     expect(text).not.toContain('NaN')
     expect(text).not.toContain('undefined')
     expect(text).not.toContain('[object Object]')
@@ -174,9 +170,9 @@ describe('TodayView', () => {
     await flushAsync()
 
     const text = container.textContent ?? ''
-    expect(text).toContain('早上好')
+    expect(text).toContain('今日概览')
     expect(text).toContain('投资组合')
-    expect(text).toContain('自选涨跌幅')
+    expect(text).toContain('自选')
     expect(text).toContain('深度研究')
     // No English-only chrome leaks through in zh-CN.
     expect(text).not.toContain('Watchlist movers')
@@ -186,6 +182,151 @@ describe('TodayView', () => {
       root.unmount()
     })
     container.remove()
+  })
+
+  it('orders due theses, limits the preview, and opens the selected review', async () => {
+    const store = createStore()
+    store.set(activeSymbolAtom, 'TSLA.US')
+    store.set(agentPanelVisibleAtom, false)
+    const now = Date.now()
+    const theses: InvestmentThesis[] = Array.from({ length: 6 }, (_, index) => ({
+      id: `thesis-${index}`,
+      symbol: `T${index}.US`,
+      stance: 'neutral',
+      summary: `Company outlook ${index}`,
+      bullCase: [],
+      bearCase: [],
+      catalysts: [],
+      risks: [],
+      evidenceRefs: [],
+      createdAt: now - 1000,
+      updatedAt: now + index,
+      lastReviewedAt: index === 5 ? now + index : 0,
+    }))
+    const browserWindow = window as unknown as { electronAPI?: unknown }
+    const savedApi = browserWindow.electronAPI
+    browserWindow.electronAPI = { thesis: { list: async () => ({ ok: true, data: theses }) } }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={makeTestI18n('en-US')}>
+            <Provider store={store}>
+              <FinagentClientProvider client={clientWithPortfolio()}><TodayView /></FinagentClientProvider>
+            </Provider>
+          </I18nextProvider>
+        )
+      })
+      await flushAsync()
+
+      const review = container.querySelector('[data-testid="today-theses-review"]')
+      expect(review?.querySelectorAll('li')).toHaveLength(4)
+      const first = review?.querySelector<HTMLButtonElement>('li button')
+      expect(first?.textContent).toContain('T4.US')
+      expect(review?.textContent).not.toContain('T5.US')
+      await act(async () => first?.click())
+      expect(first?.getAttribute('aria-current')).toBe('true')
+      expect(store.get(todayReviewIdAtom)).toBe('thesis-4')
+      expect(store.get(agentPanelVisibleAtom)).toBe(true)
+      expect(store.get(activeSymbolAtom)).toBe('TSLA.US')
+
+      await act(async () => review?.querySelector<HTMLButtonElement>('button[aria-expanded]')?.click())
+      expect(review?.querySelectorAll('li')).toHaveLength(5)
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+      browserWindow.electronAPI = savedApi
+    }
+  })
+
+  it('renders a price trend from actual daily closes and omits sample bars', async () => {
+    const client = clientWithPortfolio()
+    const store = createStore()
+    store.set(watchlistAtom, ['AAPL.US'])
+    const requests: { symbol: string; period?: string; limit?: number }[] = []
+    const bar = (close: number, timestamp: number): Kline => ({
+      symbol: 'AAPL.US', close, open: close, high: close, low: close, timestamp, volume: 100,
+    })
+    client.market.getKline = async (request) => {
+      requests.push(request)
+      return { ok: true, data: [
+        bar(120, 1766304000),
+        bar(100, 1766217600),
+        {
+          ...bar(200, 1766390400),
+          source: { providerId: 'demo', providerName: 'Sample data' },
+        },
+      ] }
+    }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={makeTestI18n('en-US')}>
+            <Provider store={store}>
+              <FinagentClientProvider client={client}><TodayView /></FinagentClientProvider>
+            </Provider>
+          </I18nextProvider>
+        )
+      })
+      await flushAsync()
+
+      expect(requests).toEqual([{ symbol: 'AAPL.US', period: '1d', limit: 30 }])
+      const sparkline = container.querySelector('[data-testid="today-watchlist-activity"] svg[role="img"]')
+      expect(sparkline?.getAttribute('aria-label')).toBe('2 daily closes · +20%')
+      expect(sparkline?.querySelector('polyline')?.getAttribute('points')).toBe('2,22 78,2')
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+  })
+
+  it('labels sample holdings, omits their trend column, and keeps an empty live calendar empty', async () => {
+    const client = clientWithPortfolio()
+    client.market.getPortfolio = async () => ({
+      ok: false, error: { code: 'LONGBRIDGE_NOT_INSTALLED', message: 'CLI unavailable' },
+    })
+    Object.assign(client.market, { getCalendarEvents: async () => ({ ok: true, data: [] }) })
+    const requests: string[] = []
+    client.market.getKline = async ({ symbol }) => {
+      requests.push(symbol)
+      return { ok: true, data: [] }
+    }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={makeTestI18n('en-US')}>
+            <Provider store={createStore()}>
+              <FinagentClientProvider client={client}><TodayView /></FinagentClientProvider>
+            </Provider>
+          </I18nextProvider>
+        )
+      })
+      await flushAsync()
+
+      const performance = container.querySelector('[data-testid="today-watchlist-activity"]')
+      expect(performance?.querySelector('[data-testid="demo-badge"]')).not.toBeNull()
+      expect(performance?.textContent).not.toContain('30 trading days')
+      expect(performance?.querySelector('tbody th')?.textContent).toContain('NVDA.US')
+      expect(requests).toEqual([])
+
+      const calendar = container.querySelector('[data-testid="today-upcoming-events"]')
+      expect(calendar?.querySelector('[data-testid="demo-badge"]')).toBeNull()
+      expect(calendar?.textContent).toContain('No upcoming events.')
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
   })
 
   it('formats alert times older than a day in the app locale, not the host locale', async () => {

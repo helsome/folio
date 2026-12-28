@@ -5,14 +5,15 @@ import type { Quote, StaticInfo, MarketStatus } from '@finagent/core';
 import { activeSymbolAtom, navSectionAtom } from '../../atoms';
 import { useFinagentClient } from '../../client';
 import { currencyForSymbol, formatMoney } from '../../lib/money';
+import { Button } from '../primitives/Button';
 import { DataFreshness } from '../primitives/DataFreshness';
 const DASH = '\u2014';
 
-const formatNumber = (value: number): string => value.toLocaleString();
+const formatNumber = (value: number): string => Number.isFinite(value) ? value.toLocaleString() : DASH;
 const formatSigned = (value: number): string =>
-  `${value >= 0 ? '+' : ''}${value.toFixed(2)}`;
+  !Number.isFinite(value) ? DASH : `${value >= 0 ? '+' : ''}${value.toFixed(2)}`;
 const formatPercent = (value: number): string =>
-  `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
+  !Number.isFinite(value) ? DASH : `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
 
 interface StatCellProps {
   label: string;
@@ -20,11 +21,11 @@ interface StatCellProps {
 }
 
 const StatCell: React.FC<StatCellProps> = ({ label, value }) => (
-  <div className="min-w-0 border-l border-[var(--mac-border)] pl-3 first:border-l-0 first:pl-0">
-    <div className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-foreground/42">
+  <div className="min-w-0">
+    <div className="truncate text-[11px] text-text-muted">
       {label}
     </div>
-    <div className="mt-1 truncate text-[12px] font-medium tabular-nums text-foreground/80">{value}</div>
+    <div title={value} className="mt-0.5 truncate text-[12px] font-medium tabular-nums">{value}</div>
   </div>
 );
 
@@ -105,7 +106,7 @@ export const SecurityHeader: React.FC = () => {
 
   if (error) {
     return (
-      <div className="mx-4 mt-4 rounded-[16px] border border-[var(--mac-border)] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="shrink-0 bg-surface px-5 py-4">
         <div
           className="text-[13px] font-semibold uppercase tracking-wide text-foreground/72"
           data-testid="security-header-symbol"
@@ -121,7 +122,7 @@ export const SecurityHeader: React.FC = () => {
 
   if (loading || !quote) {
     return (
-      <div className="mx-4 mt-4 rounded-[16px] border border-[var(--mac-border)] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="shrink-0 bg-surface px-5 py-4">
         <div className="flex items-center gap-2">
           <div className="h-4 w-24 animate-pulse rounded bg-foreground/10" />
           <div className="h-4 w-12 animate-pulse rounded bg-foreground/8" />
@@ -131,8 +132,7 @@ export const SecurityHeader: React.FC = () => {
     );
   }
 
-  const isPositive = quote.change >= 0;
-  const changeColor = isPositive ? 'var(--positive)' : 'var(--negative)';
+  const changeColor = quote.change > 0 ? 'var(--positive)' : quote.change < 0 ? 'var(--negative)' : 'inherit';
   const name = info?.name ?? symbol;
   // Quote prices are always in the instrument's own currency: prefer the
   // provider-reported code, fall back to the symbol's routed market.
@@ -145,60 +145,36 @@ export const SecurityHeader: React.FC = () => {
     { label: t('security.header.low'), value: formatPrice(quote.low) },
     { label: t('security.header.prevClose'), value: formatPrice(quote.prevClose) },
     { label: t('security.header.volume'), value: formatNumber(quote.volume) },
-    { label: t('security.header.turnover'), value: DASH },
-    { label: t('security.header.marketStatus'), value: marketStatus ?? DASH },
   ];
 
   return (
-    <div className="mx-4 mt-4 rounded-[16px] border border-[var(--mac-border)] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="truncate text-[15px] font-semibold text-foreground">{name}</div>
-            <span
-              className="rounded-full bg-[var(--mac-blue-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mac-blue)]"
-              data-testid="security-header-symbol"
-            >
-              {quote.symbol}
-            </span>
-          </div>
-          <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/42">
-            {marketStatus ?? t('security.header.marketStatus')}
-          </div>
+    <div className="shrink-0 bg-surface px-5 py-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h1 className="shrink-0 text-[16px] font-semibold" data-testid="security-header-symbol">
+            {quote.symbol}
+          </h1>
+          {name !== symbol && <span title={name} className="truncate text-[13px] text-text-muted">{name}</span>}
+          {marketStatus && <span className="shrink-0 text-[11px] text-text-muted">{marketStatus}</span>}
         </div>
-
-        <div className="flex items-end justify-between gap-5 lg:justify-end">
-          <div className="flex flex-col items-start lg:items-end">
-          <div
-            className="text-[36px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-foreground"
-          >
-            {formatPrice(quote.lastPrice)}
-          </div>
-          <div
-            className="mt-1 text-[13px] tabular-nums"
-            style={{ color: changeColor }}
-          >
-            {formatSigned(quote.change)} ({formatPercent(quote.changePercent)})
-          </div>
-          <DataFreshness
-            providerName={quote.source?.providerName}
-            delayed={quote.source?.delayed === true}
-            updatedAtMs={quote.timestamp ? quote.timestamp * 1000 : undefined}
-            className="mt-1.5"
-          />
-          </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setNavSection('research')}
-            className="rounded-[9px] bg-[#0052ff] px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#0047d9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052ff]/40 active:scale-[0.98]"
-            data-testid="deep-research-button"
-          >
-            {t('security.header.deepResearch')}
-          </button>
-        </div>
-        </div>
+        <Button size="sm" onClick={() => setNavSection('research')} data-testid="deep-research-button">
+          {t('security.header.deepResearch')}
+        </Button>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--mac-border)] pt-3 sm:grid-cols-4 xl:grid-cols-7">
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
+        <div className="text-[30px] font-semibold leading-tight tracking-tight">
+          {formatPrice(quote.lastPrice)}
+        </div>
+        <div className="text-[13px] font-medium" style={{ color: changeColor }}>
+          {formatSigned(quote.change)} ({formatPercent(quote.changePercent)})
+        </div>
+        <DataFreshness
+          providerName={quote.source?.providerName}
+          delayed={quote.source?.delayed === true}
+          updatedAtMs={quote.timestamp ? quote.timestamp * 1000 : undefined}
+        />
+      </div>
+      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(76px,1fr))] gap-2 border-t border-border pt-2">
         {stats.map((stat) => (
           <StatCell key={stat.label} label={stat.label} value={stat.value} />
         ))}

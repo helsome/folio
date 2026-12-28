@@ -40,14 +40,11 @@ surface, or a high-signal summary.
 
 ## Workbench shell
 
-The shell has three stable regions:
-
-1. A 64px global icon rail for Today, Discover, Workspace, Portfolio,
-   Compare, Alerts, and Settings.
-2. A contextual secondary panel for sessions, watchlist, research navigation,
-   or settings navigation.
-3. The finance workspace plus an optional resizable Agent Panel, with
-   Allotment remaining the source of truth for pane sizing.
+The sidebar groups destinations by market, portfolio, and research. Workspace
+also shows the watchlist and chat sessions. The 204px default sidebar collapses
+to a 56px rail below 1180px. Below 980px, open the research assistant in a
+drawer without changing the user's desktop preference. Allotment manages the
+resizable desktop panes.
 
 The active security is stored in `activeSymbolAtom`; views, the SecurityHeader,
 chart, and Agent context must read it rather than maintaining local copies.
@@ -58,10 +55,14 @@ should be included in agent requests and visible as a context chip.
 
 ### Today
 
-Use one hero/search surface, three high-signal quick actions, then quiet
-sections for Daily Brief, Market Pulse, and portfolio/watchlist attention. A
-section should expose its loading, empty, or error state without pretending
-that unavailable data is zero.
+Show total assets once, followed by recently updated theses awaiting review,
+holdings or watchlist performance, and calendar events. Keep quick actions,
+briefings, alerts, reports, and the heatmap accessible below these sections.
+Render trends only from available daily bars. Keep sample data labeled.
+
+Selecting a thesis opens its review in the assistant via `todayReviewIdAtom`.
+Use saved evidence and matching review history. The user can draft a question
+with that thesis attached, inspect or clear the context, and send it explicitly.
 
 ### Discover
 

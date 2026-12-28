@@ -7,6 +7,12 @@ import type { NamespaceResource } from '../keys.ts';
  */
 export const security = {
   workspace: {
+    overview: 'Overview',
+    chart: 'Chart',
+    financials: 'Financials',
+    news: 'News',
+    updated: 'Updated {{time}}',
+    delayed: 'Delayed',
     emptyTitle: 'Select a symbol',
     emptySubtitle: 'Choose a security from the watchlist to inspect quotes, fundamentals, financials, and news.',
     goDiscover: 'Find opportunities',

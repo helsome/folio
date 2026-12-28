@@ -141,3 +141,18 @@ for (const view of ['overview', 'financials'] as const) {
     } finally { await ui.close(); await ui.settle(B); }
   });
 }
+
+it('keeps one selected security tab linked to its visible panel', async () => {
+  const ui = await mountWorkspace('overview', B);
+  try {
+    const tabs = ui.container.querySelectorAll('[role="tab"]');
+    expect(Array.from(tabs, (tab) => tab.textContent)).toEqual(['Overview', 'Chart', 'Financials', 'News']);
+    for (const view of ['financials', 'overview'] as const) {
+      await act(async () => ui.store.set(activeViewAtom, view));
+      const selected = ui.container.querySelector('[role="tab"][aria-selected="true"]');
+      const panel = ui.container.querySelector('[role="tabpanel"]:not([hidden])');
+      expect(selected?.textContent?.toLowerCase()).toBe(view);
+      expect(selected?.getAttribute('aria-controls')).toBe(panel?.id);
+    }
+  } finally { await ui.close(); }
+});

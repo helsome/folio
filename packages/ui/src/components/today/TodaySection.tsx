@@ -1,13 +1,6 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 
-/**
- * Presentational shell for a "Today" dashboard section (spec §31). Each
- * section renders its own loading/error/empty content via `<SectionState>`;
- * the shell only owns the title, the optional right-aligned action, and the
- * quiet section chrome shared with the rest of the app.
- */
-
 interface TodaySectionProps {
   title: string
   action?: React.ReactNode
@@ -16,29 +9,22 @@ interface TodaySectionProps {
 }
 
 export const TodaySection: React.FC<TodaySectionProps> = ({ title, action, children, className }) => (
-  <section className={`folio-today-section min-w-0 rounded-[12px] border border-border bg-surface-raised px-4 py-4 shadow-none ${className ?? ''}`}>
-    <header className="mb-3 flex items-center justify-between gap-3">
-      <h3 className="text-[10.5px] font-semibold uppercase tracking-[.12em] text-foreground/48">{title}</h3>
+  <section className={`folio-overview-secondary-section min-w-0 ${className ?? ''}`}>
+    <header className="folio-overview-section-heading">
+      <h2>{title}</h2>
       {action}
     </header>
     {children}
   </section>
 )
 
-/** One of the three non-data states a section can show. */
 export const SectionState: React.FC<{ kind: 'loading' | 'error' | 'empty'; message?: string }> = ({ kind, message }) => {
   const { t } = useTranslation()
   if (kind === 'loading') {
-    return <div className="rounded-[8px] bg-background px-3 py-3 text-[12px] text-foreground/42">{t('today.sectionLoading')}</div>
+    return <p role="status" className="px-2 py-2.5 text-[13px] text-text-muted">{message ?? t('today.sectionLoading')}</p>
   }
   if (kind === 'error') {
-    return (
-      <div className="rounded-[8px] border border-[var(--mac-red)]/20 bg-[var(--mac-red)]/5 px-3 py-3 text-[12px] text-[var(--mac-red)]">
-        {message ?? t('today.sectionError')}
-      </div>
-    )
+    return <p role="alert" className="px-2 py-2.5 text-[13px] text-negative">{message ?? t('today.sectionError')}</p>
   }
-  return (
-    <div className="rounded-[8px] bg-background px-3 py-3 text-[12px] text-foreground/42">{message ?? t('today.sectionEmpty')}</div>
-  )
+  return <p className="px-2 py-2.5 text-[13px] text-text-muted">{message ?? t('today.sectionEmpty')}</p>
 }

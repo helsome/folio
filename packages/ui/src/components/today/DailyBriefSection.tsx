@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { formatDateTime } from '@finagent/i18n'
 import { useFinagentClient } from '../../client'
 import { automationStateAtom, loadBriefAtom } from '../../atoms/automationAtoms'
 import type { BriefItem, BriefItemSource, BriefSeverity } from '../../client/automation'
@@ -83,10 +84,11 @@ export const DailyBriefSection: React.FC<DailyBriefSectionProps> = ({ onManage }
               <div className="folio-daily-brief-overview-copy">{t('today.dailyBriefCount', { count: activeBrief.items.length })}</div>
             </div>
           </div>
-          <div className="folio-daily-brief-updated">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#12b76a]" />
-            {t('today.dailyBriefUpdated')}
-          </div>
+          {!briefIsDemo && Number.isFinite(activeBrief.generatedAt) && activeBrief.generatedAt > 0 && (
+            <div className="folio-daily-brief-updated">
+              {t('portfolio.freshnessUpdated', { time: formatDateTime(activeBrief.generatedAt) })}
+            </div>
+          )}
           <span className="sr-only">{activeBrief.summary}</span>
         </div>
         <ul className="folio-daily-brief-list" data-testid="brief-items">

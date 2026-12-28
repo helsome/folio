@@ -238,21 +238,21 @@ async function main() {
     pass('bootstrap: session + NVDA.US context', 'structure');
 
     const workspaceScope = '[data-testid="finance-workspace"]';
-    const sidebarScope = 'aside';
+    const topbarScope = '.folio-location-bar';
 
     // --- Sidebar / Watchlist -------------------------------------------------
     // Agent Panel toggle collapses/expands the right pane (aria-pressed flip).
     await probe(
       page,
-      'Sidebar > Agent Panel toggle',
-      sidebarScope,
+      'Topbar > Agent Panel toggle',
+      topbarScope,
       () => page.getByRole('button', { name: 'Agent Panel', exact: true }).click(),
       { expect: 'aria' }
     );
     await probe(
       page,
-      'Sidebar > Agent Panel toggle (restore)',
-      sidebarScope,
+      'Topbar > Agent Panel toggle (restore)',
+      topbarScope,
       () => page.getByRole('button', { name: 'Agent Panel', exact: true }).click(),
       { expect: 'aria' }
     );
@@ -475,26 +475,29 @@ async function main() {
       console.log('SKIP  Skills > enable/disable toggle (no switch rendered)');
     }
 
-    // --- Watchlist section header (from a non-default section) ---------------
+    // --- Workspace (from a non-default section) ---------------
     await probe(
       page,
-      'Sidebar > Watchlist section header',
+      'Sidebar > Workspace',
       workspaceScope,
-      () => page.getByRole('button', { name: 'Watchlist', exact: true }).click(),
+      () => page.getByRole('button', { name: 'Workspace', exact: true }).click(),
       { waitFor: '[data-testid="security-header-symbol"]', settle: 0 }
     );
 
-    // --- TitleBar > About (dialog) -------------------------------------------
+    // --- Sidebar > More > About (dialog) -------------------------------------------
     await probe(
       page,
-      'TitleBar > About (opens dialog)',
+      'Sidebar > More > About (opens dialog)',
       'aside',
-      () => page.getByRole('button', { name: 'About Folio' }).click(),
+      async () => {
+        await page.getByTestId('sidebar').getByRole('button', { name: 'More', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'About Folio' }).click();
+      },
       { expect: 'dialog' }
     );
     await probe(
       page,
-      'TitleBar > About (close dialog)',
+      'Sidebar > More > About (close dialog)',
       'aside',
       () => page.locator('[aria-label="Close dialog"]').first().click(),
       // KNOWN BROKEN: the Dialog's z-[--z-index-modal] compiles to an invalid

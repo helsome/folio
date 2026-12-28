@@ -6,6 +6,7 @@ import {
   selectedPositionAtom,
   workspaceContextAtom,
   navSectionAtom,
+  agentDrawerModeAtom,
   agentPanelVisibleAtom,
 } from './workspaceAtoms';
 import { compareSymbolsAtom } from './compareAtoms';
@@ -51,6 +52,24 @@ describe('workspace atoms', () => {
     expect(store.get(navSectionAtom)).toBe('sessions');
     expect(store.get(agentPanelVisibleAtom)).toBe(true);
     store.set(agentPanelVisibleAtom, false);
+    expect(store.get(agentPanelVisibleAtom)).toBe(false);
+  });
+
+  it('opens the narrow agent drawer on demand and preserves the dock setting', () => {
+    const store = createStore();
+    expect(store.get(agentPanelVisibleAtom)).toBe(true);
+
+    store.set(agentDrawerModeAtom, true);
+    expect(store.get(agentPanelVisibleAtom)).toBe(false);
+    store.set(agentPanelVisibleAtom, true);
+    expect(store.get(agentPanelVisibleAtom)).toBe(true);
+    store.set(agentPanelVisibleAtom, (visible) => !visible);
+    expect(store.get(agentPanelVisibleAtom)).toBe(false);
+    store.set(agentPanelVisibleAtom, true);
+
+    store.set(agentDrawerModeAtom, false);
+    expect(store.get(agentPanelVisibleAtom)).toBe(true);
+    store.set(agentDrawerModeAtom, true);
     expect(store.get(agentPanelVisibleAtom)).toBe(false);
   });
 });

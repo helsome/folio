@@ -1,0 +1,309 @@
+.folio-agent-panel {
+  --copilot-canvas: color-mix(in srgb, var(--surface) 42%, var(--background));
+  --copilot-focus: var(--accent);
+  background: var(--copilot-canvas) !important;
+}
+
+.folio-copilot-header {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: var(--folio-topbar-height, 58px);
+  flex: none;
+  padding: 0 1.3rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.folio-copilot-title {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: .65rem;
+  font-size: .875rem;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.folio-copilot-title svg,
+.folio-copilot-controls svg,
+.folio-copilot-review-kind svg,
+.folio-copilot-evidence svg,
+.folio-copilot-suggestions svg {
+  flex: none;
+}
+
+.folio-copilot-header button,
+.folio-copilot-draft-context button {
+  display: grid;
+  place-items: center;
+  min-width: 1.8rem;
+  min-height: 1.8rem;
+  color: var(--foreground-muted);
+}
+
+.folio-copilot-header button:hover,
+.folio-copilot-draft-context button:hover {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}
+
+.folio-agent-panel :is(button, summary):focus-visible {
+  outline: 2px solid var(--copilot-focus);
+  outline-offset: 2px;
+}
+
+.folio-copilot-review {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.55rem 1.35rem 1.2rem;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.folio-copilot-review-kind {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  font-size: .8rem;
+  color: var(--copilot-focus);
+}
+
+.folio-copilot-review h2 {
+  margin: 1.35rem 0 .7rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.folio-copilot-review-section {
+  margin-top: 1.5rem;
+}
+
+.folio-copilot-review-section h3 {
+  margin-bottom: .45rem;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.folio-copilot-review-section p,
+.folio-copilot-review-section blockquote,
+.folio-copilot-evidence li p {
+  color: var(--foreground-muted);
+  font-size: .834rem;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.folio-copilot-review-section blockquote {
+  border-inline-start: 2px solid color-mix(in srgb, var(--copilot-focus) 48%, var(--border));
+  padding-inline-start: .75rem;
+}
+
+.folio-copilot-meta {
+  color: var(--foreground-muted);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.folio-copilot-review-section .folio-copilot-meta {
+  display: block;
+  margin-top: .45rem;
+}
+
+.folio-copilot-review-questions {
+  display: grid;
+  gap: .2rem;
+}
+
+.folio-agent-panel .folio-copilot-review-questions button {
+  margin-inline: -.35rem;
+  border-radius: 6px;
+  padding: .32rem .35rem;
+  color: var(--foreground-muted);
+  font-size: .82rem;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.folio-copilot-review-questions button[aria-pressed='true'] {
+  color: var(--copilot-focus);
+}
+
+.folio-copilot-review-questions button:hover {
+  background: var(--surface-hover);
+}
+
+.folio-copilot-evidence {
+  margin-top: 1.3rem;
+  border-top: 1px solid var(--border);
+  padding-top: .85rem;
+  font-size: .83rem;
+}
+
+.folio-copilot-evidence summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  cursor: pointer;
+}
+
+.folio-copilot-evidence summary::after {
+  width: .38rem;
+  height: .38rem;
+  margin-inline: auto .2rem;
+  border-block-end: 1px solid currentColor;
+  border-inline-end: 1px solid currentColor;
+  transform: rotate(-45deg);
+  content: '';
+}
+
+.folio-copilot-evidence[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.folio-copilot-evidence ul,
+.folio-copilot-evidence > p {
+  margin-top: .75rem;
+  padding-inline-start: 1.65rem;
+}
+
+.folio-copilot-evidence li + li {
+  margin-top: .65rem;
+}
+
+.folio-copilot-prompt {
+  display: grid;
+  flex: none;
+  gap: 1.05rem;
+  margin: 0 1.15rem 1.2rem;
+  padding: .9rem;
+  border: 1px solid var(--input);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.folio-copilot-prompt > p {
+  color: var(--foreground);
+  font-size: .84rem;
+  line-height: 1.6;
+}
+
+.folio-copilot-prompt > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.folio-agent-panel button.folio-copilot-prompt-open {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 7px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.folio-copilot-prompt-open:hover {
+  filter: brightness(1.2);
+}
+
+.folio-copilot-controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  border-bottom: 1px solid var(--border);
+  padding: .6rem .85rem;
+}
+
+.folio-copilot-controls > div {
+  min-width: 0;
+}
+
+.folio-copilot-controls > div > button {
+  max-width: 8rem;
+}
+
+.folio-copilot-draft-context {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: baseline;
+  gap: .4rem;
+  color: var(--copilot-focus);
+  font-size: .75rem;
+}
+
+.folio-copilot-draft-context details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.folio-copilot-draft-context summary {
+  cursor: pointer;
+}
+
+.folio-copilot-draft-context p {
+  max-height: 8rem;
+  overflow-y: auto;
+  margin-top: .35rem;
+  color: var(--foreground-muted);
+  white-space: pre-wrap;
+}
+
+.folio-agent-panel .folio-agent-body {
+  background: transparent;
+}
+
+.folio-copilot-idle {
+  display: grid;
+  justify-items: start;
+  gap: .75rem;
+  padding: .35rem .4rem;
+}
+
+.folio-copilot-new-session {
+  padding: .3rem .55rem;
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  font-size: .78rem;
+}
+
+.folio-copilot-new-session:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.folio-copilot-suggestions {
+  align-self: stretch;
+  width: 100%;
+}
+
+.folio-copilot-suggestions h2 {
+  margin-bottom: .45rem;
+  color: var(--foreground-muted);
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.folio-copilot-suggestions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  width: 100%;
+  border-top: 1px solid var(--border);
+  padding: .72rem .35rem;
+  color: var(--foreground);
+  font-size: .83rem;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.folio-copilot-suggestions button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--copilot-focus);
+}

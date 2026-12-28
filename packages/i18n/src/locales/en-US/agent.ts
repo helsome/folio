@@ -3,14 +3,33 @@ import type { NamespaceResource } from '../keys.ts';
 /** Agent panel + chat chrome (spec §113). Lifetime values are runtime data, not chrome. */
 export const agent = {
   panel: {
-    title: 'Agent Copilot',
+    title: 'Research Assistant',
     collapsePanel: 'Collapse agent panel',
-    inputPlaceholder: 'Ask the copilot…',
+    inputPlaceholder: 'Ask the research assistant…',
     inputRunningPlaceholder: 'Agent is running…',
     sendMessage: 'Send message',
     stop: 'Stop',
     agentRunning: 'Agent running',
     thinking: 'Thinking…',
+  },
+  review: {
+    title: 'Thesis review',
+    backToChat: 'Back to chat',
+    openedThesis: 'Reviewing {{symbol}}',
+    lastReviewed: 'Last reviewed · {{date}}',
+    neverReviewed: 'Awaiting first review',
+    previousThesis: 'At last review',
+    currentThesis: 'Current thesis',
+    updated: 'Updated · {{date}}',
+    evidenceNeeded: 'What evidence is needed?',
+    recordedEvidence: 'Recorded evidence',
+    evidenceEmpty: 'This thesis has no recorded evidence yet.',
+    evidencePrompt: 'What recent evidence supports or challenges the investment thesis for {{symbol}}?',
+    riskPrompt: 'What would invalidate the investment thesis for {{symbol}}?',
+    promptLabel: 'Review prompt',
+    draftInChat: 'Draft in chat',
+    contextHeading: 'Saved thesis for {{symbol}}',
+    clearDraftContext: 'Remove review context',
   },
   runtime: {
     // V8.1 §38–39: distinct infra-failure banner instead of chat spam.
@@ -26,6 +45,7 @@ export const agent = {
     detailsLabel: 'Advanced details',
   },
   empty: {
+    startFailed: 'Could not create a session.',
     body: 'Start a new session to explore markets with your agent.',
     createSession: 'Create New Session',
   },

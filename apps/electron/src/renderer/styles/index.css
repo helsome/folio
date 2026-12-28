@@ -13,30 +13,31 @@
   --font-sans-stack: var(--font-global-stack);
   --font-display-stack: "Geist", "Inter", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
   --font-numeric-stack: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
-  --background: #f8fafc;
+  --background: #f8f9fb;
   --surface: #ffffff;
   --surface-muted: #f2f4f6;
   --surface-hover: #e9eef6;
   --foreground: #0f172a;
   --foreground-muted: #45464d;
-  --foreground-subtle: #76777d;
+  --foreground-subtle: #626d7f;
   --primary: #0f172a;
   --primary-foreground: #ffffff;
-  --accent: #0284c7;
+  --accent: #245fc6;
   --accent-foreground: #ffffff;
-  --positive: #10b981;
-  --negative: #ef4444;
+  --positive: #087c5c;
+  --negative: #c63d43;
   --warning: #b45309;
-  --info: #0284c7;
+  --info: #245fc6;
   --border: #e2e8f0;
   --border-strong: #c6c6cd;
   --input: #c6c6cd;
-  --ring: rgba(2, 132, 199, .4);
-  --radius: 4px;
+  --ring: rgba(36, 95, 198, .4);
+  --radius: 8px;
+  --folio-topbar-height: 58px;
   --foreground-rgb: 15, 23, 42;
-  --accent-rgb: 2, 132, 199;
-  --positive-rgb: 16, 185, 129;
-  --negative-rgb: 239, 68, 68;
+  --accent-rgb: 36, 95, 198;
+  --positive-rgb: 8, 124, 92;
+  --negative-rgb: 198, 61, 67;
   --warning-rgb: 180, 83, 9;
 
   /* Motion language: preserve the existing 160ms micro interaction rhythm. */
@@ -80,7 +81,7 @@
   --surface-hover: #1b2430;
   --foreground: #f3f6fa;
   --foreground-muted: #aab4c2;
-  --foreground-subtle: #738092;
+  --foreground-subtle: #93a0b1;
   --primary: #4c8dff;
   --primary-foreground: #08101f;
   --accent: #4c8dff;
@@ -156,7 +157,7 @@ body {
   font-feature-settings: "kern" 1, "liga" 1;
 }
 h1, h2, h3, h4, h5, h6 { font-family: var(--font-display-stack); }
-button, input, textarea, select { font: inherit; }
+button, input, textarea, select { font-family: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
@@ -393,16 +394,6 @@ button:disabled { cursor: not-allowed; }
 }
 
 /* Stitch pass — typography, hierarchy, and market-terminal rhythm. */
-.folio-sidebar { background: var(--surface); }
-.folio-sidebar-rail { background: var(--surface-muted); border-right-color: var(--border); }
-.folio-sidebar-logo { border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(var(--foreground-rgb), .04); }
-.folio-sidebar-pane { background: var(--surface); }
-.folio-sidebar-pane-header { min-height: 3.5rem; background: var(--surface); }
-.folio-sidebar .folio-watchlist-header { background: var(--surface); }
-.folio-sidebar .folio-watchlist-row { margin: .2rem .25rem; border: 1px solid transparent; border-radius: var(--radius) !important; padding: .62rem .7rem !important; }
-.folio-sidebar .folio-watchlist-row:hover { border-color: var(--border); background: var(--surface-hover); }
-.folio-sidebar .folio-watchlist-row--active { border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)) !important; box-shadow: inset 3px 0 0 var(--accent), 0 1px 2px rgba(var(--accent-rgb), .08); }
-.folio-sidebar .folio-watchlist-row--active .text-foreground { color: var(--foreground); }
 
 .folio-pilot-research-content { background: var(--background); padding: .95rem 1.15rem 1.8rem; }
 .folio-research-topbar { min-height: 3.45rem; gap: 1.1rem; border-bottom-color: var(--border); background: var(--surface); padding: .62rem 1.15rem; box-shadow: 0 1px 0 rgba(var(--foreground-rgb), .02); }
@@ -509,21 +500,9 @@ button:disabled { cursor: not-allowed; }
 
 /* Shared Coinbase-like dashboard language for non-Research surfaces. */
 .folio-finance-workspace { background: #f6f8fb; }
-.folio-today-view, .folio-discover-view, .folio-portfolio-view, .folio-compare-view { color: #101114; background: #f6f8fb; scrollbar-gutter: stable; }
-.folio-today-hero { position: relative; overflow: hidden; border-color: #dfe5ed !important; border-radius: 16px !important; background: #fff !important; box-shadow: 0 8px 24px rgba(16, 24, 40, .05), 0 1px 2px rgba(16, 24, 40, .04); }
-.folio-today-hero::before { position: absolute; inset: 0 0 auto; height: 3px; background: #0052ff; content: ''; }
-.folio-today-hero h1 { font-family: var(--font-display-stack); font-size: 1.75rem !important; letter-spacing: -.045em !important; }
-.folio-today-hero input { border-color: #dce3ed !important; border-radius: 999px !important; background: #f6f8fb !important; font-size: .75rem !important; }
-.folio-today-hero input:focus { border-color: #7ca5ff !important; background: #fff !important; box-shadow: 0 0 0 3px rgba(0, 82, 255, .10); }
-.folio-quick-action { min-height: 4rem; border-color: #e0e6ee !important; border-radius: 11px !important; background: #fbfcfe !important; padding: .78rem .85rem !important; transition: border-color .16s ease, background-color .16s ease, transform .16s ease, box-shadow .16s ease; }
-.folio-quick-action:hover { border-color: #b9cdfd !important; background: #f7faff !important; box-shadow: 0 4px 12px rgba(0, 82, 255, .06); transform: translateY(-1px); }
-.folio-quick-action:active { transform: scale(.985); }
-.folio-today-section { border: 1px solid #dfe5ed !important; border-top-width: 1px !important; border-radius: 13px; background: #fff; padding: 1rem !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .025); }
-.folio-today-section header { margin-bottom: .8rem !important; }
-.folio-today-section header h3 { color: #7b8798 !important; font-size: .59rem !important; letter-spacing: .12em !important; }
-.folio-today-section li { border-top: 1px solid #eef1f5; padding: .62rem 0 !important; }
-.folio-today-section li:first-child { border-top: 0; padding-top: .1rem !important; }
-.folio-today-section .text-foreground { font-family: var(--font-sans-stack); }
+.folio-discover-view,
+.folio-portfolio-view,
+.folio-compare-view { color: #101114; background: #f6f8fb; scrollbar-gutter: stable; }
 
 /* Daily Brief — a compact attention feed, not a stack of repeated cards. */
 .folio-daily-brief-section { border-radius: 16px !important; padding: 1rem 1.05rem 1.05rem !important; box-shadow: 0 4px 14px rgba(16, 24, 40, .035) !important; }
@@ -753,7 +732,6 @@ button:disabled { cursor: not-allowed; }
 /* The refreshed finance surfaces below are authored as light-first overrides.
    Keep their existing geometry in dark mode while restoring the renderer's
    dark tokens for readable QA and normal use. */
-.dark .folio-today-view,
 .dark .folio-discover-view,
 .dark .folio-portfolio-view,
 .dark .folio-compare-view,
@@ -762,8 +740,6 @@ button:disabled { cursor: not-allowed; }
   background: var(--background);
 }
 
-.dark .folio-today-hero,
-.dark .folio-today-section,
 .dark .folio-discover-view .folio-pilot-page-header,
 .dark .folio-discover-view .folio-pilot-status,
 .dark .folio-discover-view .folio-pilot-table,
@@ -783,29 +759,9 @@ button:disabled { cursor: not-allowed; }
 
 .dark .folio-discover-view .folio-pilot-row:hover,
 .dark .folio-daily-brief-row:hover,
-.dark .folio-compare-view table tbody tr:hover,
-.dark .folio-quick-action:hover {
+.dark .folio-compare-view table tbody tr:hover {
   background: var(--surface-hover) !important;
 }
-
-.dark .folio-quick-action {
-  border-color: var(--border) !important;
-  background: var(--surface-muted) !important;
-}
-
-.dark .folio-sidebar { background: var(--surface-muted); }
-.dark .folio-sidebar-rail { background: var(--background); border-right-color: var(--border); }
-.dark .folio-sidebar-logo { border-color: var(--border); box-shadow: none; }
-.dark .folio-sidebar-pane,
-.dark .folio-sidebar-pane-header,
-.dark .folio-sidebar .folio-watchlist-header { background: var(--surface); }
-.dark .folio-sidebar .folio-watchlist-row:hover { border-color: var(--border); background: var(--surface-hover); }
-.dark .folio-sidebar .folio-watchlist-row--active {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
-  background: color-mix(in srgb, var(--accent) 13%, var(--surface)) !important;
-  box-shadow: inset 3px 0 0 var(--accent), 0 1px 2px rgba(var(--accent-rgb), .14);
-}
-.dark .folio-sidebar .folio-watchlist-row--active .text-foreground { color: var(--foreground); }
 
 .dark .folio-research-workspace,
 .dark .folio-research-market-main,
@@ -894,38 +850,19 @@ button:disabled { cursor: not-allowed; }
    their surfaces and emphasis colors resolve through the shared semantic
    palette above. */
 .folio-finance-workspace,
-.folio-today-view,
 .folio-discover-view,
 .folio-portfolio-view,
 .folio-compare-view,
 .folio-pilot-research-content { background: var(--background); color: var(--foreground); }
-.folio-sidebar,
-.folio-sidebar-rail { background: var(--surface-muted); border-color: var(--border); }
-.folio-sidebar-pane,
-.folio-sidebar-pane-header,
-.folio-sidebar .folio-watchlist-header { background: var(--surface); }
-.folio-sidebar-logo,
-.folio-sidebar .folio-watchlist-row:hover { border-color: var(--border); }
-.folio-sidebar .folio-watchlist-row:hover { background: var(--surface-hover); }
-.folio-sidebar .folio-watchlist-row--active {
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface)) !important;
-  box-shadow: inset 3px 0 0 var(--accent), 0 1px 2px rgba(var(--accent-rgb), .08);
-}
-.folio-today-hero,
-.folio-today-section,
-.folio-quick-action,
 .folio-discover-view .folio-pilot-page-header,
 .folio-discover-view .folio-pilot-table,
 .folio-discover-view .folio-pilot-status,
 .folio-discover-task,
 .folio-portfolio-view .mac-stock-tile,
 .folio-compare-view table { border-color: var(--border) !important; background: var(--surface) !important; }
-.folio-quick-action:hover,
 .folio-discover-view .folio-pilot-row:hover,
 .folio-daily-brief-row:hover,
 .folio-compare-view table tbody tr:hover { background: var(--surface-hover) !important; }
-.folio-today-hero::before,
 .folio-research-asset-header::before { background: var(--accent); }
 .folio-daily-brief-overview,
 .folio-daily-brief-count,
@@ -960,86 +897,12 @@ button:disabled { cursor: not-allowed; }
 .folio-research-price-change.text-negative { background: color-mix(in srgb, var(--negative) 12%, var(--surface)); color: var(--negative); }
 
 @media (max-width: 760px) {
-  .folio-sidebar-pane { display: none; }
-  .folio-sidebar-rail { width: 3.5rem; }
-  .folio-sidebar-rail > div.flex.flex-col.items-center.gap-1 { gap: .2rem; }
   .folio-page-header { gap: .75rem; }
-}
-
-/* Stitch fixed-fluid-fixed shell geometry. */
-.folio-sidebar { position: relative; border-right: 1px solid var(--border); }
-.folio-sidebar-content { background: var(--surface); }
-.folio-sidebar-brand-name { color: var(--foreground); font-family: var(--font-display-stack); font-size: 1.85rem; font-weight: 700; letter-spacing: -.06em; line-height: 1; }
-.folio-sidebar-brand-kicker { margin-top: .35rem; color: var(--foreground-subtle); font-family: var(--font-numeric-stack); font-size: .49rem; font-weight: 500; letter-spacing: .12em; line-height: 1.3; text-transform: uppercase; }
-.folio-sidebar-new-analysis { background: var(--primary); color: var(--primary-foreground); transition: background-color var(--motion-base) ease; }
-.folio-sidebar-new-analysis:hover { background: color-mix(in srgb, var(--primary) 82%, var(--foreground-muted)); }
-.folio-sidebar-nav { min-height: 0; overflow-y: auto; }
-.folio-sidebar-nav-item { position: relative; display: flex; min-height: 2.15rem; flex: 0 0 auto; align-items: center; gap: .7rem; border-radius: 4px 0 0 4px; padding: .42rem .7rem; color: var(--foreground-muted); font-size: .76rem; font-weight: 450; text-align: left; transition: background-color var(--motion-base) ease, color var(--motion-base) ease; }
-.folio-sidebar-nav-item:hover { background: var(--surface-muted); color: var(--foreground); }
-.folio-sidebar-nav-item--active { border-right: 2px solid var(--primary); background: var(--surface-muted); color: var(--primary); font-weight: 650; }
-.folio-sidebar-alert-dot { margin-left: auto; height: .4rem; width: .4rem; border-radius: 999px; background: var(--negative); }
-.folio-sidebar-section-label { color: var(--foreground-subtle); font-size: .57rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
-.folio-sidebar-context-heading { color: var(--foreground-muted); font-size: .68rem; }
-.folio-sidebar-context-heading:hover { color: var(--foreground); }
-.folio-sidebar-context { flex: 0 0 auto; max-height: 11rem; overflow: hidden; }
-.folio-sidebar-context > div { max-height: 3.5rem; }
-.folio-sidebar-settings-panel { left: 12px; top: auto; bottom: 74px; }
-.folio-sidebar-support { min-height: 2rem; }
-.folio-workspace-topbar { border-bottom-color: var(--border); }
-.folio-workspace-topbar-title { color: var(--foreground); font-family: var(--font-display-stack); font-size: 1rem; font-weight: 600; letter-spacing: -.025em; }
-.folio-workspace-topbar-tab { position: relative; height: 100%; color: var(--foreground-muted); font-size: .7rem; white-space: nowrap; }
-.folio-workspace-topbar-tab:hover { color: var(--foreground); }
-.folio-workspace-topbar-tab--active { color: var(--foreground); font-weight: 650; }
-.folio-workspace-topbar-tab--active::after { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--primary); content: ''; }
-.folio-workspace-status { display: inline-flex; align-items: center; gap: .35rem; color: var(--foreground-muted); font-family: var(--font-numeric-stack); font-size: .56rem; letter-spacing: .04em; text-transform: uppercase; }
-.folio-workspace-status span { height: .35rem; width: .35rem; border-radius: 999px; background: var(--accent); }
-.folio-agent-header { background: var(--surface); }
-.folio-agent-title { color: var(--foreground); font-family: var(--font-display-stack); font-size: .82rem; font-weight: 600; white-space: nowrap; }
-.folio-today-content { width: 100%; }
-.folio-today-heading h1 { margin: 0; font-size: 1.5rem; font-weight: 500; letter-spacing: -.025em; line-height: 1.3; }
-.folio-today-heading p { margin-top: .35rem; color: var(--foreground-muted); font-size: .8rem; line-height: 1.5; }
-.folio-stitch-card { min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 1.25rem; box-shadow: 0 4px 24px rgba(var(--foreground-rgb), .03); }
-.folio-stitch-card-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
-.folio-stitch-card-heading h2 { color: var(--foreground-muted); font-size: .61rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.folio-card-menu { color: var(--foreground-subtle); font-size: .7rem; letter-spacing: .1em; }
-.folio-stitch-card .folio-portfolio-summary-card { border: 0; padding: 0; box-shadow: none; }
-.folio-stitch-card .folio-portfolio-summary-card > div:first-child > div:first-child > div:last-child { font-size: 2rem; }
-.folio-today-mover-columns h3 { margin-bottom: .5rem; color: var(--foreground-subtle); font-size: .57rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.folio-today-mini-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .22rem 0; color: var(--foreground); font-size: .72rem; }
-.folio-today-mini-row strong { font-family: var(--font-numeric-stack); font-size: .67rem; font-weight: 500; }
-.folio-today-muted { color: var(--foreground-subtle); font-family: var(--font-numeric-stack); font-size: .75rem; }
-.folio-stitch-secondary-button { min-height: 2rem; border: 1px solid var(--border); border-radius: 4px; color: var(--foreground); font-size: .7rem; font-weight: 500; }
-.folio-stitch-secondary-button:hover { background: var(--surface-muted); }
-.folio-stitch-text-button { color: var(--foreground); font-size: .68rem; font-weight: 600; }
-.folio-stitch-text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
-.folio-today-secondary > .folio-today-section { min-width: 0; }
-
-@media (max-width: 899px) {
-  .folio-sidebar-content { align-items: center; padding: .7rem .35rem; }
-  .folio-sidebar-brand,
-  .folio-sidebar-nav-label,
-  .folio-sidebar-new-analysis span,
-  .folio-sidebar-support,
-  .folio-sidebar-context { display: none; }
-  .folio-sidebar-new-analysis { width: 2.25rem; margin: 0 0 1rem; padding: 0; }
-  .folio-sidebar-nav { width: 100%; flex: 1; }
-  .folio-sidebar-nav-item { justify-content: center; padding: .55rem 0; }
-  .folio-sidebar-alert-dot { position: absolute; top: .35rem; right: .35rem; margin: 0; }
-  .folio-sidebar-footer { width: 100%; }
-  .folio-sidebar-footer .folio-sidebar-nav-item { justify-content: center; }
-  .folio-sidebar-settings-panel { display: none; }
-  .folio-workspace-topbar { height: 3rem; padding-inline: .8rem; }
-  .folio-workspace-topbar-tabs { display: none; }
-  .folio-workspace-topbar-title { font-size: .88rem; }
-  .folio-today-view { padding: 1rem; }
-  .folio-stitch-card { padding: 1rem; }
-  .folio-today-actions { display: none; }
 }
 
 /* Full Stitch system pass: every feature slice consumes the same quiet
    institutional primitives, including legacy screens that predate the shell. */
 .folio-finance-workspace,
-.folio-finance-workspace > *,
 .folio-pilot-shell,
 .folio-pilot-research-content,
 [data-testid='alerts-view'],
@@ -1053,7 +916,7 @@ button:disabled { cursor: not-allowed; }
   color: var(--foreground);
 }
 
-.folio-finance-workspace button:not([role='switch']),
+.folio-finance-workspace button:not([role='switch'], [role='tab']),
 .folio-finance-workspace input,
 .folio-finance-workspace select,
 .folio-finance-workspace textarea,
@@ -1108,7 +971,7 @@ button:disabled { cursor: not-allowed; }
   background: var(--surface);
 }
 
-.folio-finance-workspace th,
+.folio-finance-workspace :where(table:not(.folio-overview-table)) th,
 .folio-pilot-shell th {
   background: var(--surface-muted);
   color: var(--foreground-subtle);
@@ -1120,7 +983,7 @@ button:disabled { cursor: not-allowed; }
 }
 
 .folio-finance-workspace td,
-.folio-finance-workspace th,
+.folio-finance-workspace :where(table:not(.folio-overview-table)) th,
 .folio-pilot-shell td,
 .folio-pilot-shell th {
   border-color: var(--border) !important;
@@ -1185,9 +1048,6 @@ button:disabled { cursor: not-allowed; }
 
 /* Final component contract. These rules deliberately come last so no legacy
    feature-specific utility can reintroduce the pre-Stitch palette or geometry. */
-.folio-today-hero,
-.folio-today-section,
-.folio-quick-action,
 .folio-discover-view .folio-pilot-page-header,
 .folio-discover-view .folio-pilot-table,
 .folio-discover-task,
@@ -1200,12 +1060,10 @@ button:disabled { cursor: not-allowed; }
   box-shadow: 0 1px 2px rgba(var(--foreground-rgb), .03) !important;
 }
 
-.folio-today-hero::before,
 .folio-research-asset-header::before {
   background: var(--accent) !important;
 }
 
-.folio-today-view,
 .folio-discover-view,
 .folio-portfolio-view,
 .folio-compare-view,
@@ -1214,7 +1072,6 @@ button:disabled { cursor: not-allowed; }
   background: var(--background) !important;
 }
 
-.folio-today-section header h3,
 .folio-discover-view .folio-pilot-eyebrow,
 .folio-discover-view .folio-pilot-table-header,
 .folio-portfolio-view h3,
@@ -1223,7 +1080,6 @@ button:disabled { cursor: not-allowed; }
   color: var(--foreground-subtle) !important;
 }
 
-.folio-today-section li,
 .folio-daily-brief-list,
 .folio-daily-brief-row,
 .folio-portfolio-view .border-t,
@@ -1242,20 +1098,16 @@ button:disabled { cursor: not-allowed; }
   background: var(--surface-muted) !important;
 }
 
-.folio-quick-action:hover,
 .folio-discover-view .folio-pilot-row:hover,
 .folio-discover-task:hover,
 .folio-daily-brief-row:hover,
-.folio-compare-view table tbody tr:hover,
-.folio-today-section li:hover {
+.folio-compare-view table tbody tr:hover {
   border-color: var(--border-strong) !important;
   background: var(--surface-hover) !important;
   box-shadow: none !important;
   transform: none !important;
 }
 
-.folio-today-hero input,
-.folio-today-view input,
 .folio-discover-view input,
 .folio-compare-view input,
 .folio-portfolio-view select,
@@ -1267,8 +1119,6 @@ button:disabled { cursor: not-allowed; }
   color: var(--foreground) !important;
 }
 
-.folio-today-hero input:focus,
-.folio-today-view input:focus,
 .folio-discover-view input:focus,
 .folio-compare-view input:focus,
 .folio-portfolio-view select:focus,
@@ -1344,7 +1194,6 @@ button:disabled { cursor: not-allowed; }
   background: var(--surface-hover);
 }
 
-.folio-agent-header,
 .folio-agent-activity-surface,
 .folio-agent-panel input,
 .folio-agent-panel textarea {
@@ -1357,7 +1206,6 @@ button:disabled { cursor: not-allowed; }
 }
 
 .dark .folio-finance-workspace,
-.dark .folio-today-view,
 .dark .folio-discover-view,
 .dark .folio-portfolio-view,
 .dark .folio-compare-view,
@@ -1499,70 +1347,12 @@ button:disabled { cursor: not-allowed; }
   color: var(--accent) !important;
 }
 
-.folio-agent-panel {
-  background: var(--surface-muted) !important;
-}
-
-.folio-agent-panel .folio-agent-header {
-  flex-wrap: nowrap;
-  min-height: 3.5rem;
-  padding: .65rem .85rem;
-  background: var(--surface) !important;
-}
-
-.folio-agent-panel .folio-agent-title {
-  flex: 0 0 auto;
-  font-size: .78rem;
-  letter-spacing: -.01em;
-}
-
-.folio-agent-panel .folio-agent-header > button:nth-child(2),
-.folio-agent-panel .folio-agent-header > button:nth-child(3) {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  padding-inline: .55rem;
-  font-size: .68rem;
-}
-
-.folio-agent-panel .folio-agent-header > button:nth-child(2) { max-width: 9.5rem; }
-.folio-agent-panel .folio-agent-header > button:nth-child(3) { max-width: 8rem; }
-.folio-agent-panel .folio-agent-header > div.flex-1 { display: none; }
-
-.folio-agent-panel .folio-agent-header > button:last-child {
-  flex: 0 0 1.85rem;
-}
-
-.folio-agent-context {
-  background: var(--surface) !important;
-  padding: .65rem .85rem;
-}
-
 .folio-agent-body {
   background: var(--surface-muted);
 }
 
 .folio-agent-body > div {
   padding: .85rem;
-}
-
-.folio-agent-suggestions {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: .75rem !important;
-}
-
-.folio-agent-suggestions button {
-  border-color: var(--border) !important;
-  background: var(--surface-muted) !important;
-  color: var(--foreground-muted) !important;
-  padding: .4rem .6rem !important;
-}
-
-.folio-agent-suggestions button:hover {
-  background: var(--surface-hover) !important;
-  color: var(--foreground) !important;
 }
 
 .folio-agent-composer {

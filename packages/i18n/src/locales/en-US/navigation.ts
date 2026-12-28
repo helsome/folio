@@ -1,5 +1,12 @@
 /** Global navigation rail + shell chrome (spec §24). */
 export const navigation = {
+  marketGroup: 'Market',
+  portfolioGroup: 'Portfolio tracking',
+  researchGroup: 'Research tools',
+  breadcrumbAria: 'Current location',
+  expandSidebar: 'Expand sidebar',
+  collapseSidebar: 'Collapse sidebar',
+  more: 'More',
   today: 'Today',
   discover: 'Discover',
   workspace: 'Workspace',

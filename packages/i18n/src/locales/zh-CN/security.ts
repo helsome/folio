@@ -4,6 +4,12 @@ import type { security as enSecurity } from '../en-US/security.ts';
 /** 证券(工作台)界面 — 标的头部、图表、概览、财务、新闻(规格 §27–30)。 */
 export const security = {
   workspace: {
+    overview: '概览',
+    chart: 'K 线',
+    financials: '财务报表',
+    news: '新闻',
+    updated: '更新于 {{time}}',
+    delayed: '延迟行情',
     emptyTitle: '选择一个标的',
     emptySubtitle: '从自选列表中选择一只证券，查看报价、基本面、财务与新闻。',
     goDiscover: '发现机会',

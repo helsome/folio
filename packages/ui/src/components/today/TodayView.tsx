@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react'
-import { ArrowUpRight, BriefcaseBusiness, CalendarDays, GitCompareArrows, Search } from 'lucide-react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { ArrowUpRight, BriefcaseBusiness, ChevronRight, GitCompareArrows, Search } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next';
+import type { TFunction } from 'i18next'
 import { useAtomValue, useSetAtom } from 'jotai'
-import type { AlertTriggerEvent, ApiResult, CalendarEvent, HeatmapTile, InvestmentThesis, ResearchReport } from '@finagent/core'
-import { formatShortDate } from '@finagent/i18n'
+import type { ApiResult, CalendarEvent, HeatmapTile, ResearchReport } from '@finagent/core'
+import { formatCurrency, formatDateTime, formatShortDate, formatSignedCurrency, resolveLocale } from '@finagent/i18n'
 import {
   activeSymbolAtom,
+  agentPanelVisibleAtom,
   alertStateAtom,
   fetchPortfolioAtom,
-  fetchQuoteAtom,
   loadAlertsAtom,
   navSectionAtom,
   portfolioCacheAtom,
@@ -18,393 +18,386 @@ import {
   watchlistAtom,
 } from '../../atoms'
 import { researchOriginAtom } from '../../atoms/discoverAtoms'
-import { watchlistMoversAtom, mapUpcomingEvents, thesesNeedingReview } from '../../atoms/todayAtoms'
-import { watchlistQuotesAreDemoAtom } from '../../atoms/quoteAtoms'
-import { demoCalendarEvents } from '../../demo/demoData'
-import { DemoBadge } from '../primitives/DemoBadge'
 import { analyzePortfolioRiskAtom } from '../../atoms/portfolioRiskAtoms'
 import { loadSymbolReports } from '../../atoms/researchAtoms'
+import { thesesAtom } from '../../atoms/thesisAtoms'
+import { mapUpcomingEvents, thesesNeedingReview, todayReviewIdAtom } from '../../atoms/todayAtoms'
 import { loadTheses } from '../../client/thesis'
-import { useFinagentClient, type FinagentClient } from '../../client'
-import { formatMoney, formatPercent } from '../../lib/money'
+import { useFinagentClient } from '../../client'
+import { demoCalendarEvents } from '../../demo/demoData'
 import { portfolioFailureDetail } from '../../lib/portfolioFailure'
-import { PortfolioCard } from '../portfolio/PortfolioCard'
-import { Button } from '../primitives/Button'
-import { Dialog } from '../primitives/Dialog'
-import { SectionState, TodaySection } from './TodaySection'
-import { DailyBriefSection } from './DailyBriefSection'
 import { AutomationRulesView } from '../automation/AutomationRulesView'
-import { MarketPulse } from '../pulse/MarketPulse'
 import { HeatmapPanel } from '../heatmap/HeatmapPanel'
 import { watchlistHeatmapSource } from '../heatmap/heatmapSource'
+import { Button } from '../primitives/Button'
+import { DemoBadge } from '../primitives/DemoBadge'
+import { Dialog } from '../primitives/Dialog'
+import { MarketPulse } from '../pulse/MarketPulse'
+import { DailyBriefSection } from './DailyBriefSection'
+import { changeTone, TodayPerformance } from './TodayPerformance'
+import { SectionState, TodaySection } from './TodaySection'
 
-const MOVER_ROWS = 5
-const EVENT_ROWS = 10
+const EVENT_ROWS = 3
 const REPORT_ROWS = 5
-const DASH = '\u2014'
+const REVIEW_ROWS = 4
+const DASH = '—'
 
 function formatWhen(timestamp: number, t: TFunction): string {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return DASH
   const diff = Date.now() - timestamp
+  if (diff < 0) return formatDateTime(timestamp)
   if (diff < 60_000) return t('today.justNow')
   if (diff < 3_600_000) return t('today.minutesAgo', { count: Math.floor(diff / 60_000) })
   if (diff < 86_400_000) return t('today.hoursAgo', { count: Math.floor(diff / 3_600_000) })
   return formatShortDate(timestamp)
 }
 
-/**
- * Defensive calendar-event loader. `FinagentClient.market` has no calendar
- * method yet (see "needed channel" in the completion report); this degrades to
- * `[]` so the Upcoming Events section renders its honest empty state.
- */
 interface CalendarCapableMarket {
   getCalendarEvents?: (input: { eventType?: string; symbols?: string[] }) => Promise<ApiResult<CalendarEvent[]>>
 }
 
-async function loadUpcomingEvents(client: FinagentClient, symbols: string[]): Promise<CalendarEvent[]> {
-  const market = client.market as unknown as CalendarCapableMarket
-  const fetch = market?.getCalendarEvents
-  if (typeof fetch !== 'function') return []
-  try {
-    const result = await fetch({ eventType: 'financial', symbols })
-    return result.ok ? result.data : []
-  } catch {
-    return []
-  }
-}
+type CalendarState =
+  | { status: 'loading' | 'demo' | 'error' }
+  | { status: 'ready'; events: CalendarEvent[] }
 
 export const TodayView: React.FC = () => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = resolveLocale('system', i18n.resolvedLanguage ?? i18n.language)
   const client = useFinagentClient()
   const watchlist = useAtomValue(watchlistAtom)
-  const movers = useAtomValue(watchlistMoversAtom)
-  const portfolioView = useAtomValue(portfolioViewAtom)
+  const portfolio = useAtomValue(portfolioViewAtom)
   const portfolioCache = useAtomValue(portfolioCacheAtom)
   const alertState = useAtomValue(alertStateAtom)
   const activeSymbol = useAtomValue(activeSymbolAtom)
-  const heatmapSource = React.useMemo(() => watchlistHeatmapSource(watchlist), [watchlist])
+  const reviewId = useAtomValue(todayReviewIdAtom)
+  const theses = useAtomValue(thesesAtom)
+  const heatmapSource = useMemo(() => watchlistHeatmapSource(watchlist), [watchlist])
 
   const setActiveSymbol = useSetAtom(activeSymbolAtom)
+  const setAgentPanelVisible = useSetAtom(agentPanelVisibleAtom)
   const setNavSection = useSetAtom(navSectionAtom)
   const setResearchOrigin = useSetAtom(researchOriginAtom)
+  const setReviewId = useSetAtom(todayReviewIdAtom)
+  const setTheses = useSetAtom(thesesAtom)
   const fetchPortfolio = useSetAtom(fetchPortfolioAtom)
-  const fetchQuote = useSetAtom(fetchQuoteAtom)
   const loadAlerts = useSetAtom(loadAlertsAtom)
   const analyzeRisk = useSetAtom(analyzePortfolioRiskAtom)
 
-  const [quotesLoading, setQuotesLoading] = useState(true)
-  const [reports, setReports] = useState<ResearchReport[]>([])
-  const [reportsLoading, setReportsLoading] = useState(true)
-  const [theses, setTheses] = useState<InvestmentThesis[]>([])
+  const [reports, setReports] = useState<ResearchReport[] | null>(null)
   const [thesesLoading, setThesesLoading] = useState(true)
-  const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([])
-  const [eventsLoading, setEventsLoading] = useState(true)
-  const [eventsAreDemo, setEventsAreDemo] = useState(false)
+  const [calendar, setCalendar] = useState<CalendarState>({ status: 'loading' })
+  const [calendarReload, setCalendarReload] = useState(0)
   const [automationOpen, setAutomationOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const quotesAreDemo = useAtomValue(watchlistQuotesAreDemoAtom)
+  const [allReviewsVisible, setAllReviewsVisible] = useState(false)
+  const agentPanelVisible = useAtomValue(agentPanelVisibleAtom)
+
+  useEffect(() => {
+    void fetchPortfolio(client)
+    void loadAlerts(client)
+  }, [client, fetchPortfolio, loadAlerts])
 
   useEffect(() => {
     let cancelled = false
-    void (async () => {
-      // Portfolio + alerts hydrate their shared atoms; fire-and-forget.
-      void fetchPortfolio(client)
-      void loadAlerts(client)
-
-      // Quotes gate the movers section.
-      setQuotesLoading(true)
-      await Promise.all(watchlist.map((symbol) => fetchQuote({ client, symbol })))
+    setReports(null)
+    setThesesLoading(true)
+    void loadSymbolReports().then((nextReports) => {
+      if (!cancelled) setReports(nextReports)
+    })
+    void loadTheses().then((nextTheses) => {
       if (cancelled) return
-      setQuotesLoading(false)
-
-      const [nextReports, nextTheses, nextEvents] = await Promise.all([
-        loadSymbolReports(),
-        loadTheses(),
-        loadUpcomingEvents(client, watchlist),
-      ])
-      if (cancelled) return
-      setReports(nextReports)
-      setReportsLoading(false)
       setTheses(nextTheses)
       setThesesLoading(false)
-      // No calendar channel / no data: fall back to badged sample events so
-      // the dashboard shows a populated default instead of an empty state.
-      const eventsAreSample = nextEvents.length === 0
-      setEventsAreDemo(eventsAreSample)
-      setUpcomingEvents(eventsAreSample ? demoCalendarEvents(t) : nextEvents)
-      setEventsLoading(false)
-    })()
-    return () => {
-      cancelled = true
+    })
+    return () => { cancelled = true }
+  }, [client, setTheses])
+
+  useEffect(() => {
+    const market = client.market as typeof client.market & CalendarCapableMarket
+    const loadCalendar = market.getCalendarEvents?.bind(market)
+    if (!loadCalendar) {
+      setCalendar({ status: 'demo' })
+      return
     }
-  }, [client, watchlist, fetchPortfolio, loadAlerts, fetchQuote])
 
-  const handleResearchStock = (): void => {
-    if (activeSymbol == null && watchlist.length > 0) setActiveSymbol(watchlist[0])
-    setNavSection('research')
+    let cancelled = false
+    setCalendar({ status: 'loading' })
+    void (async () => {
+      try {
+        const result = await loadCalendar({ eventType: 'financial', symbols: watchlist })
+        if (cancelled) return
+        setCalendar(result.ok ? { status: 'ready', events: result.data } : { status: 'error' })
+      } catch {
+        if (!cancelled) setCalendar({ status: 'error' })
+      }
+    })()
+    return () => { cancelled = true }
+  }, [calendarReload, client, watchlist])
+
+  const needsReview = thesesNeedingReview(theses).sort((a, b) => b.updatedAt - a.updatedAt)
+  const visibleReviews = allReviewsVisible ? needsReview : needsReview.slice(0, REVIEW_ROWS)
+  const portfolioIsDemo = Boolean(portfolio && (
+    portfolio.snapshot.source?.providerId === 'demo' ||
+    (portfolio.snapshot === portfolioCache.data && portfolioCache.isDemo)
+  ))
+  const portfolioFailure = portfolio && portfolio.snapshot !== portfolioCache.data ? null : portfolioCache.failure
+  const portfolioFailureMessage = portfolioFailure?.kind === 'provider-error'
+    ? t('portfolio.failureDetail.providerError')
+    : portfolioFailure && portfolioFailureDetail(t, portfolioFailure)
+  const portfolioPending = !portfolio && (portfolioCache.loading || (
+    portfolioCache.data === null && portfolioCache.failure === null && portfolioCache.error === null
+  ))
+  const portfolioSource = portfolio?.snapshot.source
+  const updatedTime = portfolio?.snapshot.marketTime ?? portfolio?.snapshot.fetchedAt
+  const recentReports = reports?.filter((report) => report != null).sort((a, b) => b.generatedAt - a.generatedAt).slice(0, REPORT_ROWS)
+  const recentAlerts = alertState.events.filter((event) => event != null).sort((a, b) => b.triggeredAt - a.triggeredAt).slice(0, 5)
+  const events = mapUpcomingEvents(
+    calendar.status === 'demo' ? demoCalendarEvents(t) : calendar.status === 'ready' ? calendar.events : [],
+    Date.now() / 1000,
+    EVENT_ROWS,
+  )
+
+  const openSymbol = (symbol: string) => {
+    setActiveSymbol(symbol)
+    setNavSection('watchlist')
   }
 
-  const handleAnalyzePortfolio = (): void => {
-    setNavSection('portfolio')
-    void analyzeRisk().catch(() => undefined)
-  }
-
-  const handleHeatmapResearch = (tile: HeatmapTile): void => {
+  const openHeatmapResearch = (tile: HeatmapTile) => {
     setActiveSymbol(tile.workspaceSymbol)
     setResearchOrigin({ from: 'today', label: tile.workspaceSymbol })
     setNavSection('research')
   }
 
-  const handleCompare = (): void => {
-    setNavSection('compare')
-  }
-
-  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key !== 'Enter') return
-    const value = searchQuery.trim().toUpperCase()
-    if (/^[A-Z0-9]{1,6}\.(US|HK|SG|SH|SZ|HAS)$/.test(value)) {
-      setActiveSymbol(value)
-      setNavSection('watchlist')
-      setSearchQuery('')
-    }
-  }
-
-  // ── Section content ────────────────────────────────────────────────────
-
-  const portfolioContent = (() => {
-    if (portfolioCache.loading && !portfolioView) return <SectionState kind="loading" />
-    if (portfolioView) return <PortfolioCard view={portfolioView} isDemo={portfolioCache.isDemo} />
-    const failure = portfolioCache.failure
-    if (failure?.kind === 'not-connected' || failure?.kind === 'no-account-permission') {
-      return <SectionState kind="empty" message={t('today.connectPortfolio')} />
-    }
-    if (failure) return <SectionState kind="error" message={portfolioFailureDetail(t, failure)} />
-    if (portfolioCache.error) return <SectionState kind="error" message={portfolioCache.error} />
-    return <SectionState kind="empty" message={t('today.noPortfolioData')} />
-  })()
-
-  const moversContent = (() => {
-    if (quotesLoading && movers.length === 0) return <SectionState kind="loading" />
-    if (movers.length === 0) {
-      return (
-        <SectionState
-          kind="empty"
-          message={watchlist.length === 0 ? t('today.addSymbolsForMovers') : t('today.noMovers')}
-        />
-      )
-    }
-    return (
-      <ul className="divide-y divide-border">
-        {movers.slice(0, MOVER_ROWS).map((mover) => (
-          <li key={mover.symbol} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
-            <span className="text-[12.5px] font-medium text-foreground">{mover.symbol}</span>
-            <span className="flex items-center gap-4">
-              <span className="tnum text-[12.5px] text-foreground/78">
-                {mover.lastPrice !== undefined ? formatMoney(mover.lastPrice, 'USD') : DASH}
-              </span>
-              <span className={`tnum w-16 text-right text-[12.5px] font-semibold ${(mover.changePercent ?? 0) >= 0 ? 'text-[var(--mac-green)]' : 'text-[var(--mac-red)]'}`}>
-                {formatPercent(mover.changePercent)}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    )
-  })()
-
-  const triggeredAlerts = alertState.events
-    .filter((event) => event != null)
-    .slice()
-    .sort((a, b) => b.triggeredAt - a.triggeredAt)
-    .slice(0, 5)
-
-  const alertsContent = (() => {
-    if (alertState.loading && triggeredAlerts.length === 0) return <SectionState kind="loading" />
-    if (triggeredAlerts.length === 0) return <SectionState kind="empty" message={t('today.noTriggeredAlerts')} />
-    return (
-      <ul className="divide-y divide-border">
-        {triggeredAlerts.map((event: AlertTriggerEvent) => (
-          <li key={event.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
-            <div className="min-w-0">
-              <div className="truncate text-[12.5px] font-medium text-foreground">
-                {event.symbol ? `${event.symbol} · ` : ''}{event.title}
-              </div>
-              {event.message && (
-                <div className="truncate text-[12px] text-foreground/54">{event.message}</div>
-              )}
-            </div>
-            <span className="tnum shrink-0 text-[11px] text-foreground/38">{formatWhen(event.triggeredAt, t)}</span>
-          </li>
-        ))}
-      </ul>
-    )
-  })()
-
-  const upcomingItems = mapUpcomingEvents(upcomingEvents, Date.now() / 1000, EVENT_ROWS)
-
-  const upcomingContent = (() => {
-    if (eventsLoading && upcomingItems.length === 0) return <SectionState kind="loading" />
-    if (upcomingItems.length === 0) {
-      return (
-        <SectionState
-          kind="empty"
-          message={t('today.eventsUnavailable')}
-        />
-      )
-    }
-    return (
-      <ul className="divide-y divide-border">
-        {upcomingItems.map((event) => (
-          <li key={event.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
-            <div className="min-w-0">
-              <div className="truncate text-[12.5px] font-medium text-foreground">
-                {event.symbol ? `${event.symbol} · ` : ''}{event.name ?? event.content ?? event.type}
-              </div>
-              {event.content && event.name && (
-                <div className="truncate text-[12px] text-foreground/54">{event.content}</div>
-              )}
-            </div>
-            <span className="tnum shrink-0 text-[11px] text-foreground/38">{event.localDate ?? DASH}</span>
-          </li>
-        ))}
-      </ul>
-    )
-  })()
-
-  const recentReports = reports
-    .filter((report) => report != null)
-    .slice()
-    .sort((a, b) => b.generatedAt - a.generatedAt)
-    .slice(0, REPORT_ROWS)
-
-  const researchContent = (() => {
-    if (reportsLoading && recentReports.length === 0) return <SectionState kind="loading" />
-    if (recentReports.length === 0) return <SectionState kind="empty" message={t('today.noResearchReports')} />
-    return (
-      <ul className="divide-y divide-border">
-        {recentReports.map((report) => (
-          <li key={report.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
-            <div className="min-w-0">
-              <div className="truncate text-[12.5px] font-medium text-foreground">
-                {report.symbol} · <span className="capitalize">{report.stance}</span>
-              </div>
-              <div className="truncate text-[12px] text-foreground/54">{report.summary}</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSymbol(report.symbol)
-                setResearchOrigin({ from: 'today', label: t('today.continueLabel') })
-                setNavSection('research')
-              }}
-              data-testid={`today-continue-${report.symbol}`}
-              className="shrink-0 rounded-[7px] border border-[var(--mac-blue)]/25 px-2 py-1 text-[11.5px] font-medium text-accent transition-smooth hover:border-[var(--mac-blue)]/50 hover:bg-[var(--mac-blue-soft)]"
-            >
-              {t('today.continueResearch')}
-            </button>
-          </li>
-        ))}
-      </ul>
-    )
-  })()
-
-  const needsReview = thesesNeedingReview(theses).slice(0, 5)
-
-  const thesesContent = (() => {
-    if (thesesLoading && needsReview.length === 0) return <SectionState kind="loading" />
-    if (needsReview.length === 0) return <SectionState kind="empty" message={t('today.allThesesUpToDate')} />
-    return (
-      <ul className="divide-y divide-border">
-        {needsReview.map((thesis) => (
-          <li key={thesis.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
-            <div className="min-w-0">
-              <div className="truncate text-[12.5px] font-medium text-foreground">
-                {thesis.symbol} · <span className="capitalize">{thesis.stance}</span>
-              </div>
-              <div className="truncate text-[12px] text-foreground/54">{thesis.summary}</div>
-            </div>
-            <span className="tnum shrink-0 text-[11px] text-foreground/38">{formatWhen(thesis.updatedAt, t)}</span>
-          </li>
-        ))}
-      </ul>
-    )
-  })()
-
   return (
-    <div className="folio-today-view h-full overflow-y-auto bg-background px-6 py-6" data-testid="today-view">
-      <div className="folio-today-content mx-auto max-w-6xl">
-        <header className="folio-today-heading mb-6">
-          <h1 className="font-display-lg text-foreground">{t('today.greeting')}</h1>
-          <p>{t('today.heroSubtitle')}</p>
+    <main className="folio-today-dashboard" data-testid="today-view">
+      <div className="folio-overview-content">
+        <header className="folio-overview-page-heading">
+          <h1>{t('today.overview')}</h1>
+          <span className="folio-overview-meta">
+            {new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', weekday: 'long' }).format()}
+          </span>
         </header>
-        <div className="folio-today-bento grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <section className="folio-stitch-card lg:col-span-2" data-testid="today-portfolio-glance">
-            <div className="folio-stitch-card-heading">
-              <h2>{t('portfolio.totalValue')}</h2>
-              <span className="flex items-center gap-2">
-                {(portfolioCache.isDemo || quotesAreDemo) && <DemoBadge />}
-                <span className="folio-card-menu" aria-hidden="true">•••</span>
-              </span>
-            </div>
-            {portfolioContent}
-            <div className="folio-today-mover-columns mt-5 grid grid-cols-2 gap-4 border-t border-border pt-4">
-              <div><h3>{t('today.topGainers')}</h3>{movers.length > 0 ? movers.filter((item) => (item.changePercent ?? 0) >= 0).slice(0, 2).map((item) => <div className="folio-today-mini-row" key={item.symbol}><span>{item.symbol}</span><strong className="text-positive">{formatPercent(item.changePercent)}</strong></div>) : <div className="folio-today-muted">{DASH}</div>}</div>
-              <div className="border-l border-border pl-4"><h3>{t('today.topLosers')}</h3>{movers.length > 0 ? movers.filter((item) => (item.changePercent ?? 0) < 0).slice(0, 2).map((item) => <div className="folio-today-mini-row" key={item.symbol}><span>{item.symbol}</span><strong className="text-negative">{formatPercent(item.changePercent)}</strong></div>) : <div className="folio-today-muted">{DASH}</div>}</div>
-            </div>
-          </section>
 
-          <section className="folio-stitch-card" data-testid="today-upcoming-events">
-            <div className="folio-stitch-card-heading"><h2>{t('today.upcomingEvents')}</h2><span className="flex items-center gap-2">{eventsAreDemo && <DemoBadge />}<CalendarDays className="h-4 w-4 text-foreground/48" /></span></div>
-            {upcomingContent}
-            <button type="button" onClick={() => setNavSection('events')} className="folio-stitch-secondary-button mt-5 w-full">{t('events.title')}</button>
-          </section>
+        <section className="folio-overview-asset-summary" aria-labelledby="today-assets-title" data-testid="today-portfolio-glance">
+          <div className="folio-overview-primary-asset">
+            <div className="folio-overview-heading-with-meta">
+              <h2 id="today-assets-title">{t('today.totalAssets')}{portfolio?.baseCurrency && ` · ${portfolio.baseCurrency}`}</h2>
+              {portfolioIsDemo && <DemoBadge />}
+            </div>
+            {portfolio ? (
+              <>
+                <div className="folio-overview-asset-value tnum">{formatCurrency(portfolio.totalAssets, portfolio.baseCurrency)}</div>
+                <div className="folio-overview-daily-pnl">
+                  <span className={`tnum ${changeTone(portfolio.todayPnL)}`}>{formatSignedCurrency(portfolio.todayPnL, portfolio.baseCurrency)}</span>
+                  <span className="folio-overview-muted">{t('portfolio.today')}</span>
+                </div>
+              </>
+            ) : (
+              <SectionState
+                kind={portfolioPending ? 'loading' : portfolioFailure || portfolioCache.error ? 'error' : 'empty'}
+                message={portfolioFailureMessage ?? (portfolioCache.error ? undefined : t('today.noPortfolioData'))}
+              />
+            )}
+          </div>
+          {portfolio && (
+            <div className="folio-overview-asset-details">
+              <dl>
+                <div>
+                  <dt>{t('today.marketValue')}</dt>
+                  <dd className="tnum">{formatCurrency(portfolio.marketValue, portfolio.baseCurrency)}</dd>
+                </div>
+                <div>
+                  <dt>{t('today.totalPnL')}</dt>
+                  <dd className={`tnum ${changeTone(portfolio.totalPnL)}`}>{formatSignedCurrency(portfolio.totalPnL, portfolio.baseCurrency)}</dd>
+                </div>
+              </dl>
+              {!portfolioIsDemo && updatedTime !== undefined && Number.isFinite(updatedTime) && updatedTime > 0 && (
+                <span className="folio-overview-meta">
+                  {[portfolioSource?.providerName, t('portfolio.freshnessUpdated', { time: formatDateTime(updatedTime) })].filter(Boolean).join(' · ')}
+                </span>
+              )}
+            </div>
+          )}
+          {portfolioFailure?.kind === 'partial' && portfolio && (
+            <div className="folio-overview-partial"><SectionState kind="error" message={portfolioFailureMessage ?? undefined} /></div>
+          )}
+          {!portfolio && !portfolioPending && (portfolioFailure || portfolioCache.error) && (
+            <Button variant="outline" size="sm" onClick={() => void fetchPortfolio(client)}>{t('common.retry')}</Button>
+          )}
+        </section>
 
-          <section className="folio-stitch-card lg:col-span-3" data-testid="today-watchlist-activity">
-            <div className="folio-stitch-card-heading"><h2>{t('today.watchlistMovers')}</h2><span className="flex items-center gap-2">{quotesAreDemo && <DemoBadge />}<button type="button" onClick={() => setNavSection('watchlist')} className="folio-stitch-text-button">{t('navigation.watchlist')}</button></span></div>
-            {moversContent}
-          </section>
+        <section className="folio-overview-section" aria-labelledby="today-review-heading" data-testid="today-theses-review">
+          <header className="folio-overview-section-heading">
+            <div className="folio-overview-heading-with-meta">
+              <h2 id="today-review-heading">{t('today.thesesNeedingReview')}</h2>
+              {!thesesLoading && needsReview.length > 0 && <span className="folio-overview-count tnum">{needsReview.length}</span>}
+            </div>
+            {!thesesLoading && needsReview.length > REVIEW_ROWS ? (
+              <button
+                type="button"
+                className="folio-overview-link"
+                aria-expanded={allReviewsVisible}
+                aria-controls="today-review-list"
+                onClick={() => setAllReviewsVisible((visible) => !visible)}
+              >
+                {t(allReviewsVisible ? 'today.showFewerReviews' : 'today.showAllReviews')}
+              </button>
+            ) : !thesesLoading && needsReview.length > 1 && <span className="folio-overview-meta">{t('today.sortedByUpdated')}</span>}
+          </header>
+          {thesesLoading ? <SectionState kind="loading" /> : needsReview.length === 0 ? (
+            <SectionState kind="empty" message={t(theses.length === 0 ? 'today.noTheses' : 'today.allThesesUpToDate')} />
+          ) : (
+            <ul id="today-review-list" className="folio-overview-review-list">
+              {visibleReviews.map((thesis) => (
+                <li key={thesis.id}>
+                  <button
+                    type="button"
+                    className="folio-overview-review-row"
+                    aria-current={agentPanelVisible && reviewId === thesis.id ? true : undefined}
+                    data-testid={`today-review-${thesis.id}`}
+                    onClick={() => {
+                      setReviewId(thesis.id)
+                      setAgentPanelVisible(true)
+                    }}
+                  >
+                    <strong>{thesis.symbol}</strong>
+                    <span className="folio-overview-review-summary">{thesis.summary}</span>
+                    <span className="folio-overview-review-time tnum" title={formatDateTime(thesis.updatedAt)}>{formatWhen(thesis.updatedAt, t)}</span>
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <TodayPerformance
+          portfolio={portfolio}
+          portfolioIsDemo={portfolioIsDemo}
+          portfolioLoading={portfolioPending}
+          holdingsUnavailable={portfolioFailure?.kind === 'partial'}
+          watchlist={watchlist}
+          onOpenSymbol={openSymbol}
+          onOpenPortfolio={() => setNavSection('portfolio')}
+          onOpenWatchlist={() => setNavSection('watchlist')}
+        />
+
+        <section className="folio-overview-section" aria-labelledby="today-events-title" data-testid="today-upcoming-events">
+          <header className="folio-overview-section-heading">
+            <div className="folio-overview-heading-with-meta">
+              <h2 id="today-events-title">{t('today.upcomingEvents')}</h2>
+              {calendar.status === 'demo' && <DemoBadge />}
+            </div>
+            <button type="button" className="folio-overview-link" onClick={() => setNavSection('events')}>{t('navigation.events')}</button>
+          </header>
+          {calendar.status === 'loading' ? <SectionState kind="loading" /> : calendar.status === 'error' ? (
+            <div className="folio-overview-state-action">
+              <SectionState kind="error" message={t('events.loadError')} />
+              <Button variant="outline" size="sm" onClick={() => setCalendarReload((value) => value + 1)}>{t('common.retry')}</Button>
+            </div>
+          ) : events.length === 0 ? <SectionState kind="empty" message={t('today.noUpcomingEvents')} /> : (
+            <ul className="folio-overview-event-list">
+              {events.map((event) => {
+                const hasLocalDate = Boolean(event.localDate && /^\d{4}-\d{2}-\d{2}$/.test(event.localDate))
+                const date = hasLocalDate ? new Date(`${event.localDate}T12:00:00Z`) : new Date(event.date * 1000)
+                const validDate = Number.isFinite(date.getTime())
+                const label = validDate ? new Intl.DateTimeFormat(locale, {
+                  month: 'short',
+                  day: 'numeric',
+                  timeZone: hasLocalDate ? 'UTC' : undefined,
+                }).format(date) : DASH
+                return (
+                  <li key={event.id}>
+                    <time className="folio-overview-meta tnum" dateTime={validDate ? (hasLocalDate ? event.localDate : date.toISOString()) : undefined}>{label}</time>
+                    <div className="folio-overview-event-main">
+                      {event.symbol && <strong>{event.symbol}</strong>}
+                      <span>{event.name || event.content || t('events.event')}</span>
+                    </div>
+                    {event.name && event.content && <span className="folio-overview-event-detail">{event.content}</span>}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+
+        <div className="folio-overview-actions">
+          <QuickAction icon={Search} label={t('today.quickActionDeepResearch')} onClick={() => {
+            if (activeSymbol == null && watchlist.length > 0) setActiveSymbol(watchlist[0])
+            setNavSection('research')
+          }} />
+          <QuickAction icon={BriefcaseBusiness} label={t('today.quickActionReviewPortfolio')} onClick={() => {
+            setNavSection('portfolio')
+            void analyzeRisk().catch(() => undefined)
+          }} />
+          <QuickAction icon={GitCompareArrows} label={t('today.quickActionCompareStocks')} onClick={() => setNavSection('compare')} />
         </div>
 
-        <div className="folio-today-actions mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <QuickAction icon={Search} label={t('today.quickActionDeepResearch')} hint={t('today.quickActionDeepResearchHint')} onClick={handleResearchStock} tone="blue" />
-          <QuickAction icon={BriefcaseBusiness} label={t('today.quickActionReviewPortfolio')} hint={t('today.quickActionReviewPortfolioHint')} onClick={handleAnalyzePortfolio} tone="green" />
-          <QuickAction icon={GitCompareArrows} label={t('today.quickActionCompareStocks')} hint={t('today.quickActionCompareStocksHint')} onClick={handleCompare} tone="violet" />
-        </div>
-
-        <div className="folio-today-secondary mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="folio-overview-secondary">
           <DailyBriefSection onManage={() => setAutomationOpen(true)} />
           <MarketPulse />
-          <TodaySection title={t('today.triggeredAlerts')}>{alertsContent}</TodaySection>
-          <TodaySection title={t('today.recentResearch')}>{researchContent}</TodaySection>
-          <TodaySection title={t('today.thesesNeedingReview')}>{thesesContent}</TodaySection>
+          <TodaySection title={t('today.triggeredAlerts')}>
+            {alertState.loading && recentAlerts.length === 0 ? <SectionState kind="loading" /> : alertState.error ? (
+              <SectionState kind="error" />
+            ) : recentAlerts.length === 0 ? <SectionState kind="empty" message={t('today.noTriggeredAlerts')} /> : (
+              <ul className="folio-overview-secondary-list">
+                {recentAlerts.map((event) => (
+                  <li key={event.id}>
+                    <div className="min-w-0">
+                      <strong>{event.symbol ? `${event.symbol} · ` : ''}{event.title}</strong>
+                      {event.message && <p>{event.message}</p>}
+                    </div>
+                    <span className="folio-overview-meta tnum">{formatWhen(event.triggeredAt, t)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </TodaySection>
+          <TodaySection title={t('today.recentResearch')}>
+            {!recentReports ? <SectionState kind="loading" /> : recentReports.length === 0 ? (
+              <SectionState kind="empty" message={t('today.noResearchReports')} />
+            ) : (
+              <ul className="folio-overview-secondary-list">
+                {recentReports.map((report) => (
+                  <li key={report.id}>
+                    <div className="min-w-0">
+                      <strong>{report.symbol} · <span className="capitalize">{report.stance}</span></strong>
+                      <p>{report.summary}</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="folio-overview-link"
+                      data-testid={`today-continue-${report.symbol}`}
+                      onClick={() => {
+                        setActiveSymbol(report.symbol)
+                        setResearchOrigin({ from: 'today', label: t('today.continueLabel') })
+                        setNavSection('research')
+                      }}
+                    >
+                      {t('today.continueResearch')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </TodaySection>
         </div>
-        <section className="folio-stitch-card mt-4" data-testid="today-heatmap">
-          <div className="folio-stitch-card-heading"><h2>{t('portfolio.heatmap.title')}</h2>{quotesAreDemo && <DemoBadge />}</div>
-          <HeatmapPanel
-            source={heatmapSource}
-            onSelect={(tile) => setActiveSymbol(tile.workspaceSymbol)}
-            onResearch={handleHeatmapResearch}
-          />
-        </section>
+
+        <div className="folio-overview-section" data-testid="today-heatmap">
+          <HeatmapPanel source={heatmapSource} onSelect={(tile) => setActiveSymbol(tile.workspaceSymbol)} onResearch={openHeatmapResearch} />
+        </div>
       </div>
 
       <Dialog open={automationOpen} onClose={() => setAutomationOpen(false)} title={t('today.automation')}>
         <AutomationRulesView />
       </Dialog>
-    </div>
+    </main>
   )
 }
 
-const QuickAction: React.FC<{
-  icon: LucideIcon
-  label: string
-  hint: string
-  tone: 'blue' | 'green' | 'violet'
-  onClick: () => void
-}> = ({ icon: Icon, label, hint, tone, onClick }) => (
-  <button type="button" onClick={onClick} className={`folio-quick-action group flex items-center gap-3 rounded-[9px] border border-border px-3 py-2.5 text-left transition-smooth hover:border-[var(--mac-blue)]/35 hover:bg-[var(--mac-blue-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 ${tone === 'blue' ? 'bg-accent/5' : tone === 'green' ? 'bg-positive/5' : 'bg-info/5'}`}>
-    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] ${tone === 'blue' ? 'bg-accent/10 text-accent' : tone === 'green' ? 'bg-positive/10 text-positive' : 'bg-info/10 text-info'}`}><Icon className="h-4 w-4" strokeWidth={1.8} /></span>
-    <span className="min-w-0 flex-1"><span className="block text-[12px] font-semibold text-foreground">{label}</span><span className="mt-0.5 block truncate text-[11px] text-foreground/44">{hint}</span></span>
-    <ArrowUpRight className="h-3.5 w-3.5 text-accent/55 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+const QuickAction: React.FC<{ icon: LucideIcon; label: string; onClick: () => void }> = ({ icon: Icon, label, onClick }) => (
+  <button type="button" onClick={onClick} className="folio-overview-quick-action">
+    <Icon size={16} aria-hidden="true" />
+    <span>{label}</span>
+    <ArrowUpRight size={13} aria-hidden="true" />
   </button>
 )

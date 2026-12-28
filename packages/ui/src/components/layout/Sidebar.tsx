@@ -1,173 +1,262 @@
-import React from 'react';
+import React, { useState } from 'react';
+import * as Collapsible from '@radix-ui/react-collapsible';
 import { useTranslation } from 'react-i18next';
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
-  Activity,
-  Bell,
-  BookOpen,
-  BriefcaseBusiness,
-  CalendarDays,
-  ChartNoAxesCombined,
-  CircleHelp,
+  ChevronDown,
   CirclePlus,
-  Compass,
-  FileText,
-  FlaskConical,
-  GitCompareArrows,
-  LayoutDashboard,
-  Settings,
+  Ellipsis,
+  Info,
+  Layers,
+  PanelLeftClose,
   Trash2,
-  UserRound,
-  Zap,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import {
-  sessionsAtom,
   activeSessionIdAtom,
+  agentPanelVisibleAtom,
   createSessionAtom,
   deleteSessionAtom,
   navSectionAtom,
+  sessionsAtom,
   type NavSection,
 } from '../../atoms';
 import { useFinagentClient } from '../../client';
+import { AboutView } from '../about/AboutView';
+import { Dialog } from '../primitives/Dialog';
 import { Watchlist } from '../stock/Watchlist';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+import { navigationGroups, navigationItems } from './navigationSections';
 
-type SidebarItem = { key: NavSection; labelKey: string; icon: LucideIcon };
+interface SidebarProps {
+  compact?: boolean;
+  onToggle?: () => void;
+  onNavigate?: (section: NavSection) => void;
+}
 
-const SIDEBAR_ITEMS: SidebarItem[] = [
-  { key: 'today', labelKey: 'today', icon: LayoutDashboard },
-  { key: 'discover', labelKey: 'discover', icon: Compass },
-  { key: 'watchlist', labelKey: 'workspace', icon: ChartNoAxesCombined },
-  { key: 'portfolio', labelKey: 'portfolio', icon: BriefcaseBusiness },
-  { key: 'compare', labelKey: 'compare', icon: GitCompareArrows },
-  { key: 'alerts', labelKey: 'alerts', icon: Bell },
-  { key: 'research', labelKey: 'research', icon: BookOpen },
-  { key: 'thesis', labelKey: 'thesis', icon: FileText },
-  { key: 'skills', labelKey: 'skills', icon: Zap },
-  { key: 'evaluation', labelKey: 'evaluation', icon: FlaskConical },
-  { key: 'events', labelKey: 'events', icon: CalendarDays },
-];
+export const Sidebar: React.FC<SidebarProps> = ({ compact = false, onToggle, onNavigate }) => {
+  const { t } = useTranslation();
+  const client = useFinagentClient();
+  const createSession = useSetAtom(createSessionAtom);
+  const setAgentVisible = useSetAtom(agentPanelVisibleAtom);
+  const [navSection, setNavSection] = useAtom(navSectionAtom);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const currentSection = navSection === 'sessions' ? 'watchlist' : navSection;
+  const collapseLabel = t('navigation.collapseSidebar');
+  const expandLabel = t('navigation.expandSidebar');
 
-const SidebarNavButton: React.FC<{
-  item: SidebarItem;
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}> = ({ item, label, active, onClick }) => {
-  const Icon = item.icon;
+  const navigate = (section: NavSection) => {
+    setNavSection(section);
+    onNavigate?.(section);
+  };
+
+  const newSession = () => {
+    setAgentVisible(true);
+    void createSession(client);
+  };
+
+  const navButton = (section: NavSection) => {
+    const { label, icon: Icon } = navigationItems[section];
+    const text = t(`navigation.${label}`);
+    const button = (
+      <button
+        type="button"
+        aria-label={text}
+        aria-current={currentSection === section ? 'page' : undefined}
+        onClick={() => navigate(section)}
+        className="folio-nav-item"
+      >
+        <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
+        {!compact && <span>{text}</span>}
+      </button>
+    );
+
+    return compact ? (
+      <Tooltip key={section}>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent side="right">{text}</TooltipContent>
+      </Tooltip>
+    ) : <React.Fragment key={section}>{button}</React.Fragment>;
+  };
+
   return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={active}
-      onClick={onClick}
-      className={`folio-sidebar-nav-item ${active ? 'folio-sidebar-nav-item--active' : ''}`}
+    <aside
+      className="folio-navigation"
+      data-compact={compact}
+      data-testid="sidebar"
     >
-      <Icon className="h-4 w-4 shrink-0" strokeWidth={active ? 2 : 1.7} />
-      <span className="folio-sidebar-nav-label">{label}</span>
-      {item.key === 'alerts' && <span className="folio-sidebar-alert-dot" aria-hidden="true" />}
-    </button>
+      <div className="folio-nav-brand-row">
+        {compact && onToggle ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" aria-label={expandLabel} className="folio-nav-brand" data-sidebar-expand onClick={onToggle}>
+                <Layers size={24} strokeWidth={2.3} aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{expandLabel}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <button type="button" aria-label={t('navigation.homeAria')} className="folio-nav-brand" onClick={() => navigate('today')}>
+            <Layers size={24} strokeWidth={2.3} aria-hidden="true" />
+            <span>Folio</span>
+          </button>
+        )}
+        {!compact && onToggle && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" aria-label={collapseLabel} className="folio-shell-icon-button" onClick={onToggle}>
+                <PanelLeftClose size={15} aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{collapseLabel}</TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+
+      <nav aria-label={t('navigation.globalNavAria')} className="folio-nav-content">
+        <div className="folio-nav-scroll">
+          {navButton('today')}
+          {navigationGroups.map((group) => (
+            <React.Fragment key={group.label}>
+              <SidebarNavGroup compact={compact} label={t(`navigation.${group.label}`)}>
+                {group.sections.map(navButton)}
+              </SidebarNavGroup>
+              {!compact && currentSection === 'watchlist' && group.sections.includes('watchlist') && (
+                <SidebarWorkspaceContext onNewSession={newSession} />
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+        <div className="folio-nav-footer">
+          {navButton('skills')}
+          <div className="folio-nav-footer-row">
+            {navButton('settings')}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t('navigation.more')}
+                  title={t('navigation.more')}
+                  className="folio-shell-icon-button"
+                  data-current={currentSection === 'profile' || currentSection === 'evaluation'}
+                >
+                  <Ellipsis size={16} aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" side="right">
+                {(['profile', 'evaluation'] as const).map((section) => {
+                  const { label, icon: Icon } = navigationItems[section];
+                  return (
+                    <DropdownMenuItem key={section} onSelect={() => navigate(section)}>
+                      <Icon size={14} aria-hidden="true" />
+                      <span className="ml-2">{t(`navigation.${label}`)}</span>
+                    </DropdownMenuItem>
+                  );
+                })}
+                {(compact || currentSection !== 'watchlist') && (
+                  <DropdownMenuItem onSelect={newSession}>
+                    <CirclePlus size={14} aria-hidden="true" />
+                    <span className="ml-2">{t('navigation.newSession')}</span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onSelect={() => setAboutOpen(true)}>
+                  <Info size={14} aria-hidden="true" />
+                  <span className="ml-2">{t('navigation.aboutTitle')}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </nav>
+
+      <Dialog open={aboutOpen} onClose={() => setAboutOpen(false)} title={t('navigation.aboutTitle')}>
+        <AboutView />
+      </Dialog>
+    </aside>
   );
 };
 
-export const Sidebar: React.FC = () => {
-  const { t } = useTranslation();
-  const client = useFinagentClient();
-  const [sessions] = useAtom(sessionsAtom);
-  const [activeSessionId, setActiveSessionId] = useAtom(activeSessionIdAtom);
-  const createSession = useSetAtom(createSessionAtom);
-  const deleteSession = useSetAtom(deleteSessionAtom);
-  const [navSection, setNavSection] = useAtom(navSectionAtom);
-  const showWorkspaceContext = navSection === 'sessions' || navSection === 'watchlist';
+const SidebarNavGroup: React.FC<{ compact: boolean; label: string; children: React.ReactNode }> = ({
+  compact, label, children,
+}) => {
+  const [expanded, setExpanded] = useState(true);
 
   return (
-    <aside className="folio-sidebar h-full w-full overflow-hidden bg-surface" data-testid="sidebar">
-      <div className="folio-sidebar-content flex h-full min-w-0 flex-col px-3 py-5">
-        <div className="folio-sidebar-brand mb-6 px-2">
-          <div className="folio-sidebar-brand-name">Folio</div>
-          <div className="folio-sidebar-brand-kicker">{t('navigation.institutionalResearch')}</div>
+    <Collapsible.Root open={compact || expanded} onOpenChange={setExpanded} className="folio-nav-group">
+      {!compact && (
+        <Collapsible.Trigger className="folio-nav-group-label">
+          {label}
+          <ChevronDown size={13} aria-hidden="true" />
+        </Collapsible.Trigger>
+      )}
+      <Collapsible.Content className="folio-nav-group-items">
+        {children}
+      </Collapsible.Content>
+    </Collapsible.Root>
+  );
+};
+
+const SidebarWorkspaceContext: React.FC<{ onNewSession: () => void }> = ({ onNewSession }) => {
+  const { t } = useTranslation();
+  const client = useFinagentClient();
+  const sessions = useAtomValue(sessionsAtom);
+  const [activeSessionId, setActiveSessionId] = useAtom(activeSessionIdAtom);
+  const setAgentVisible = useSetAtom(agentPanelVisibleAtom);
+  const deleteSession = useSetAtom(deleteSessionAtom);
+
+  return (
+    <div className="folio-nav-context">
+      <section aria-label={t('navigation.watchlist')}>
+        <h2>{t('navigation.watchlist')}</h2>
+        <div className="folio-nav-watchlist">
+          <Watchlist showHeader={false} compact />
         </div>
-
-        <button
-          type="button"
-          aria-label={t('navigation.newSession')}
-          onClick={() => void createSession(client)}
-          className="folio-sidebar-new-analysis mb-6 flex h-9 w-full items-center justify-center gap-2 rounded-[4px] px-3 text-[12px] font-semibold"
-        >
-          <CirclePlus className="h-4 w-4" />
-          <span>{t('navigation.newSession')}</span>
-        </button>
-
-        <nav aria-label={t('navigation.globalNavAria')} className="folio-sidebar-nav flex min-h-0 flex-1 flex-col gap-1">
-          {SIDEBAR_ITEMS.map((item) => (
-            <SidebarNavButton
-              key={item.key}
-              item={item}
-              label={t(`navigation.${item.labelKey}`)}
-              active={navSection === item.key}
-              onClick={() => setNavSection(item.key)}
-            />
+      </section>
+      <section aria-label={t('navigation.sessions')}>
+        <div className="folio-nav-context-heading">
+          <h2>{t('navigation.sessions')}</h2>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onNewSession}
+                aria-label={t('navigation.newSession')}
+                className="folio-shell-icon-button"
+              >
+                <CirclePlus size={15} aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{t('navigation.newSession')}</TooltipContent>
+          </Tooltip>
+        </div>
+        <div className="folio-nav-sessions">
+          {sessions.map((session) => (
+            <div key={session.id} className="folio-nav-session">
+              <button
+                type="button"
+                aria-pressed={session.id === activeSessionId}
+                onClick={() => {
+                  setActiveSessionId(session.id);
+                  setAgentVisible(true);
+                }}
+                title={session.title}
+                className="folio-nav-session-select"
+              >
+                <span>{session.title}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void deleteSession(client, session.id)}
+                aria-label={t('navigation.deleteSession', { title: session.title })}
+                className="folio-shell-icon-button folio-nav-session-delete"
+              >
+                <Trash2 size={13} aria-hidden="true" />
+              </button>
+            </div>
           ))}
-          <SidebarNavButton
-            item={{ key: 'profile', labelKey: 'profile', icon: UserRound }}
-            label={t('navigation.profile')}
-            active={navSection === 'profile'}
-            onClick={() => setNavSection('profile')}
-          />
-        </nav>
-
-        {showWorkspaceContext && (
-          <section className="folio-sidebar-context mt-4 min-h-0 border-t border-border pt-3">
-            <div className="flex items-center justify-between px-2 pb-2">
-              <span className="folio-sidebar-section-label">{t('navigation.sessions')}</span>
-              <span className="tnum text-[10px] text-foreground/40">{sessions.length}</span>
-            </div>
-            <div className="max-h-28 overflow-y-auto">
-              {sessions.map((session) => (
-                <div key={session.id} className="group relative">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSessionId(session.id)}
-                    className={`flex w-full items-center rounded-[4px] px-2 py-1.5 pr-7 text-left text-[11px] ${session.id === activeSessionId ? 'bg-surface-muted text-foreground' : 'text-foreground/60 hover:bg-surface-muted'}`}
-                  >
-                    <span className="min-w-0 truncate">{session.title}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(event) => { event.stopPropagation(); void deleteSession(client, session.id); }}
-                    aria-label={t('navigation.deleteSession', { title: session.title })}
-                    className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[4px] text-foreground/35 opacity-0 group-hover:opacity-100 hover:bg-negative/10 hover:text-negative"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
-              {sessions.length === 0 && <div className="px-2 py-2 text-[11px] text-foreground/40">{t('navigation.noSessions')}</div>}
-            </div>
-            <button type="button" onClick={() => setNavSection('watchlist')} className="folio-sidebar-context-heading mt-3 flex w-full items-center gap-2 px-2 text-left">
-              <Activity className="h-3.5 w-3.5" />
-              <span>{t('navigation.watchlist')}</span>
-            </button>
-            <div className="mt-1 max-h-28 overflow-y-auto">
-              <Watchlist showHeader={false} />
-            </div>
-          </section>
-        )}
-
-        <div className="folio-sidebar-footer mt-auto border-t border-border pt-3">
-          <SidebarNavButton
-            item={{ key: 'settings', labelKey: 'settings', icon: Settings }}
-            label={t('navigation.settings')}
-            active={navSection === 'settings'}
-            onClick={() => setNavSection('settings')}
-          />
-          <div className="folio-sidebar-support flex items-center gap-2 px-3 py-2 text-[11px] text-foreground/45">
-            <CircleHelp className="h-4 w-4" />
-            <span>{t('navigation.support')}</span>
-          </div>
+          {sessions.length === 0 && <p>{t('navigation.noSessions')}</p>}
         </div>
-      </div>
-
-    </aside>
+      </section>
+    </div>
   );
 };

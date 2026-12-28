@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { installHappyDom } from '../../test/setupHappyDom';
+import { TestI18n } from '../../test/testI18n';
 import { DataFreshness } from './DataFreshness';
 
 let restoreDom: (() => void) | undefined;
@@ -19,7 +20,7 @@ function renderText(element: React.ReactElement): string {
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => {
-    root.render(element);
+    root.render(<TestI18n>{element}</TestI18n>);
   });
   return container.textContent ?? '';
 }
