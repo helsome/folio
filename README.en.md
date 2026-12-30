@@ -23,27 +23,35 @@
 
 ## Our Product
 
-Folio is a desktop research environment for public-market investors. Navigation sits on the left, the finance workspace (watchlist, K-line, filings, news, research reports) sits in the center, and an agent copilot that can see the current page and symbol stays on the right. Selecting a symbol moves the chart, overview, research, and agent context together.
+Folio is a desktop research workspace for public-market investors. Start with a stock on your watchlist, check its price, filings and news, then save a research report as an investment thesis. When your view changes, open Today to review your reasoning alongside earlier assessments and evidence.
 
 Folio is local-first: sessions, credentials, and research state stay on the device by default. Market data and models are explicit providers. Secrets live in a main-process credential store.
 
 > Folio is a research and decision-support tool, and it is read-only. The capability registry has no order or trading capability.
 
-Current package version: `0.4.0-beta.2`.
+**[Download Folio 0.4.0-beta.3](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3)** · macOS on Apple silicon · Unsigned preview
+
+## What’s new
+
+- **Today** puts theses due for review directly below the asset summary. Switch between holdings and your watchlist to see daily moves and up to 30 trading days of price history. Holdings also show portfolio weights. Missing history leaves the chart blank.
+- **Research Assistant** shows your current thesis, recorded evidence and any matching prior review. Select a question and choose **Draft in chat** to inspect the attached context and edit the question before sending.
+- **Workspace** groups navigation by market, portfolio and research. Collapse the sidebar to make more space. On narrower windows the assistant opens in a drawer.
+- **Portfolio** adds a watchlist and holdings heatmap, supports semicolon-delimited CSV imports and flags percentages in quantity or cost fields for review. Short-position return percentages now reflect the position direction.
 
 ## Screenshots
 
-These images are from a real macOS run of Folio `0.4.0-beta.2` (Electron). US quotes and daily/weekly candles come from Yahoo Finance and are labeled as delayed. Longbridge CLI was not installed on that machine, so filings, news, and depth that depend on Longbridge say they are unavailable. Portfolio and events use the app’s built-in sample data and show a “Sample data” badge.
+### Today and thesis review
 
-### Today
+![Today with the NVDA thesis open in Research Assistant](docs/screenshots/today-review.png)
 
-<p align="center">
-  <img src="docs/screenshots/today.jpg" alt="Folio Today: assets, watchlist movers, upcoming events, and the agent panel" width="900" />
-</p>
+[Dark mode](docs/screenshots/today-review-dark.png) · [Narrow window](docs/screenshots/today-narrow.png)
 
-<p align="center">
-  <em>Today. Three panes: navigation, workspace, and agent. Total assets and some cards are sample data; US quotes in the watchlist are delayed Yahoo Finance data. Shortcuts include deep research, portfolio review, and compare.</em>
-</p>
+These screenshots show the updated Electron app running on Linux with built-in sample holdings and events, plus test theses.
+
+<details>
+<summary>More feature screenshots from 0.4.0-beta.2 on macOS</summary>
+
+The following screenshots show the previous navigation layout. Yahoo Finance supplied delayed US quotes and daily and weekly candles. Longbridge CLI was unavailable on that machine.
 
 ### Workspace: K-line, overview, and news
 
@@ -198,12 +206,14 @@ These images are from a real macOS run of Folio `0.4.0-beta.2` (Electron). US qu
   <em>⌘K opens the command palette from any page to search pages, symbols, and actions.</em>
 </p>
 
+</details>
+
 ## Key Features
 
 ### Research workspace
 
-- Watchlist, quotes, K-line, financial statements, news, and security overview. Top tabs switch among K-line, statements, news, and reports.
-- Three-pane desktop layout: navigation, market workspace, and agent copilot.
+- Watchlist, quotes, K-line, financial statements, news, and security overview. The security tabs switch between Overview, Chart, Financials and News.
+- The desktop layout combines navigation, the market workspace and a collapsible research assistant.
 - Charts label their source. The Yahoo Finance path is delayed US daily and weekly candles, with moving averages.
 - Freshness is visible. Missing values render as `—`. Unavailable data states the reason (for example, Longbridge CLI is not installed).
 
@@ -330,7 +340,9 @@ Providers return normalized data with provenance, capabilities expose typed oper
 
 ### For users
 
-Download the latest macOS build from the [Releases page](https://github.com/helsome/folio/releases). After launch:
+Download `Folio-0.4.0-beta.3-arm64-mac.zip` and `SHA256SUMS.txt` from the [pre-release page](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3) into the same folder. Run `shasum -a 256 -c SHA256SUMS.txt` there. After verification, unzip the archive and move Folio.app to Applications. This preview is unsigned and has not been notarized by Apple. macOS may prevent it from opening.
+
+After launch, follow these steps.
 
 1. The workspace is browsable immediately. Portfolio, events, and similar surfaces that are not connected show built-in content with a “Sample data” badge.
 2. Configure a model provider in **Settings → LLM**. Runtime, default model, and thinking level are under **Settings → General**.
@@ -390,11 +402,11 @@ Packaged artifacts are staged in `dist/release/`.
 - Skill resource paths reject traversal and symlink escapes.
 - Research reports separate “data unavailable” from negative evidence and do not fabricate missing numbers.
 - Agent tracing is off by default. The standard privacy level redacts prompts, answers, arguments, and portfolio tool results. Full tracing is an explicit opt-in.
-- Unsigned local builds may trigger a macOS security prompt. Signing and notarization are optional release steps.
+- Unsigned builds are for testing only. Verify the download checksum before opening the app.
 
 ## Project Status
 
-Folio is in beta. The current package channel is `0.4.0-beta.2`. The repo includes the research workspace, deep research, theses, compare, discover, portfolio and risk, alerts and events, skills, the command palette, and the evaluation center in Settings.
+The current version is `0.4.0-beta.3`. The **More** menu at the bottom of the sidebar includes Evaluation, Profile & Security, and About Folio.
 
 Known limitations and release decisions are in [`docs/release-gates.md`](docs/release-gates.md) ([简体中文](docs/release-gates.zh-CN.md)) and [`docs/provider-b-decision.md`](docs/provider-b-decision.md) ([简体中文](docs/provider-b-decision.zh-CN.md)).
 
