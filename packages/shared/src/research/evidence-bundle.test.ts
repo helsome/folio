@@ -126,6 +126,17 @@ describe('report evidence bundle persistence', () => {
     expect(await repository.getEvidenceBundle('report-1')).toBeUndefined();
   });
 
+  it('rejects dangling links in valid JSON while keeping the report readable', async () => {
+    const saved = report();
+    await repository.saveReport(saved);
+    const bundle = buildReportEvidenceBundle(saved);
+    for (const key of ['sources', 'evidence'] as const) {
+      await store.write('research/evidence/report-1.json', { ...bundle, [key]: bundle[key].slice(1) });
+      expect(await repository.getEvidenceBundle(saved.id)).toBeUndefined();
+      expect(await repository.getReport(saved.id)).toEqual(saved);
+    }
+  });
+
   it('rejects invalid report ids', async () => {
     await expect(repository.getEvidenceBundle('../escape')).rejects.toThrow('Invalid research report id.');
   });

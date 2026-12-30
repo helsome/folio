@@ -319,14 +319,35 @@ export function buildEvidenceBundle(...parts: EvidenceBundlePart[]): EvidenceBun
   };
 }
 
-/** Runtime guard for bundles crossing persistence / IPC / import boundaries. */
+function addUniqueId(ids: Set<string>, id: unknown): boolean {
+  if (typeof id !== 'string' || !id.trim() || ids.has(id)) return false;
+  ids.add(id);
+  return true;
+}
+
+/** Check the bundle version, identity uniqueness and links at read boundaries. */
 export function isEvidenceBundle(value: unknown): value is EvidenceBundle {
   if (!value || typeof value !== 'object') return false;
-  const record = value as Record<string, unknown>;
-  return record.schemaVersion === EVIDENCE_CONTRACT_SCHEMA_VERSION
-    && Array.isArray(record.sources)
-    && Array.isArray(record.evidence)
-    && Array.isArray(record.claims);
+  const { schemaVersion, sources, evidence, claims } = value as Record<string, unknown>;
+  if (schemaVersion !== EVIDENCE_CONTRACT_SCHEMA_VERSION
+    || !Array.isArray(sources) || !Array.isArray(evidence) || !Array.isArray(claims)) return false;
+
+  const sourceIds = new Set<string>();
+  for (const source of sources) {
+    if (!addUniqueId(sourceIds, source?.sourceId)) return false;
+  }
+  const evidenceIds = new Set<string>();
+  for (const item of evidence) {
+    if (!addUniqueId(evidenceIds, item?.evidenceId) || !sourceIds.has(item.sourceId)) return false;
+  }
+  const claimIds = new Set<string>();
+  for (const claim of claims) {
+    if (!addUniqueId(claimIds, claim?.claimId) || !Array.isArray(claim.evidenceIds)) return false;
+    for (const id of claim.evidenceIds) {
+      if (!evidenceIds.has(id)) return false;
+    }
+  }
+  return true;
 }
 
 /** Deterministic JSON serialization for audit / export / reload. */
