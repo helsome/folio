@@ -29,7 +29,7 @@ Folio is local-first: sessions, credentials, and research state stay on the devi
 
 > Folio is a research and decision-support tool, and it is read-only. The capability registry has no order or trading capability.
 
-**[Download Folio 0.4.0-beta.3](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3)** · macOS on Apple silicon · Unsigned preview
+**[Folio 0.4.0-beta.3 release notes and source](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3)** · Source preview
 
 ## What’s new
 
@@ -340,7 +340,7 @@ Providers return normalized data with provenance, capabilities expose typed oper
 
 ### For users
 
-Download `Folio-0.4.0-beta.3-arm64-mac.zip` and `SHA256SUMS.txt` from the [pre-release page](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3) into the same folder. Run `shasum -a 256 -c SHA256SUMS.txt` there. After verification, unzip the archive and move Folio.app to Applications. This preview is unsigned and has not been notarized by Apple. macOS may prevent it from opening.
+This [pre-release](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3) provides source code. For this exact version, use the developer instructions below and run `git switch --detach v0.4.0-beta.3` in the cloned repository before installing dependencies. For previous macOS builds, see [Releases](https://github.com/helsome/folio/releases).
 
 After launch, follow these steps.
 
