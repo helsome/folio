@@ -29,7 +29,7 @@ Folio 本地优先：会话、凭证和研究状态默认留在本机。行情�
 
 > Folio 是研究与决策支持工具，只读。能力注册表里没有下单或交易能力。
 
-**[Folio 0.4.0-beta.3 发布说明与源码](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3)** · 源码预发布
+**[Folio 0.4.0-beta.3 发布说明与下载](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3)** · 预发布
 
 ## 这个版本有什么新变化
 
@@ -340,7 +340,9 @@ Yahoo Finance / Longbridge / Massive
 
 ### 面向用户
 
-本次[预发布](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3)提供源码。若要运行这个版本，请参照下方开发者步骤，克隆仓库后、安装依赖前执行 `git switch --detach v0.4.0-beta.3`。过往的 macOS 构建可在[发布列表](https://github.com/helsome/folio/releases)中查看。
+在[预发布页面](https://github.com/helsome/folio/releases/tag/v0.4.0-beta.3)展开 **Assets**。使用 Apple 芯片的 Mac 用户可将 DMG 和 `SHA256SUMS.txt` 下载到同一目录，在该目录运行 `shasum -a 256 -c SHA256SUMS.txt`。看到 `OK` 后再打开 DMG，将 Folio.app 拖到「应用程序」。此内部测试版未经 Apple 签名和公证，macOS 可能阻止启动。
+
+如果页面只列出了源码压缩包，可按下方开发者步骤运行。克隆后、安装依赖前执行 `git switch --detach v0.4.0-beta.3` 切换到该版本。
 
 启动后可按以下步骤使用。
 
