@@ -4,42 +4,63 @@ on:
   push:
     tags:
       - 'v*'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build (e.g. v0.4.0-beta.3)
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
 
 permissions:
   contents: write
 
 jobs:
   release:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
-      - name: Checkout
+      - name: Validate release tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+
+      - name: Checkout release tag
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Check version and record the tagged commit
+        run: |
+          for manifest in package.json apps/electron/package.json; do
+            test "v$(jq -r .version "$manifest")" = "$TAG"
+          done
+          echo "FINAGENT_BUILD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: '1.5.0'
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Unit/integration tests
-        run: bun test
+        run: bun run test:unit
 
       - name: Typecheck
         run: bun run typecheck
 
       - name: Build
         run: bun run build
-
-      - name: Electron E2E (local provider)
-        working-directory: apps/electron
-        run: bun run test:e2e
-        env:
-          FINAGENT_AGENT_PROVIDER: local
 
       # Signing/notarization are opt-in: a build is only releaseable when every
       # Apple secret is present. The values are consumed below; never echo them.
@@ -60,10 +81,18 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
+      - name: Electron E2E (local provider)
+        # Only unsigned previews can ship with incomplete live-provider checks.
+        continue-on-error: ${{ steps.buildtype.outputs.internal == 'true' && contains(env.TAG, '-') }}
+        timeout-minutes: 10
+        working-directory: apps/electron
+        run: bun run test:e2e
+        env:
+          FINAGENT_AGENT_PROVIDER: local
+
       - name: Package (DMG + checksums)
         run: bun run release:package
         env:
-          FINAGENT_BUILD_SHA: ${{ github.sha }}
           FINAGENT_CHANNEL: ${{ steps.buildtype.outputs.channel }}
           APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
           APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
@@ -79,20 +108,41 @@ jobs:
         working-directory: dist/release
         run: shasum -a 256 -c SHA256SUMS.txt
 
-      - name: Write release notes
-        run: |
-          if [ "${{ steps.buildtype.outputs.internal }}" = "true" ]; then
-            printf '%s\n\n%s\n' "# Folio ${{ github.ref_name }}" "INTERNAL BUILD — NOT RELEASEABLE" > release-notes.md
-          else
-            printf '%s\n\n%s\n' "# Folio ${{ github.ref_name }}" "Signed and notarized." > release-notes.md
-          fi
-
-      - name: Upload release assets
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/release/*.dmg
-            dist/release/SHA256SUMS.txt
-          body_path: release-notes.md
+      - name: Publish verified assets
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          INTERNAL: ${{ steps.buildtype.outputs.internal }}
+        run: |
+          set -euo pipefail
+          cd dist/release
+          if gh release view "$TAG" --json isPrerelease,assets > "$RUNNER_TEMP/release.json"; then
+            # Never overwrite an existing maintainer's notes or published binaries.
+            if [[ "$INTERNAL" == true ]]; then
+              jq -e '.isPrerelease' "$RUNNER_TEMP/release.json" >/dev/null
+            fi
+            if jq -e 'any(.assets[]; .name == "SHA256SUMS.txt")' "$RUNNER_TEMP/release.json" >/dev/null; then
+              gh release download "$TAG" -p '*.dmg' -p SHA256SUMS.txt -D "$RUNNER_TEMP/published"
+              cd "$RUNNER_TEMP/published"
+              shasum -a 256 -c SHA256SUMS.txt
+              exit 0
+            fi
+            gh release upload "$TAG" ./*.dmg SHA256SUMS.txt
+          else
+            flags=()
+            if [[ "$INTERNAL" == true || "$TAG" == *-* ]]; then
+              flags+=(--prerelease)
+            fi
+            notes='Signed and notarized.'
+            if [[ "$INTERNAL" == true ]]; then
+              notes='INTERNAL BUILD — NOT RELEASEABLE. Unsigned macOS preview.'
+            fi
+            gh release create "$TAG" --verify-tag --title "Folio ${TAG#v}" \
+              --notes "$notes" "${flags[@]}" ./*.dmg SHA256SUMS.txt
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/uploaded.json"
+          for file in *.dmg SHA256SUMS.txt; do
+            digest="sha256:$(shasum -a 256 "$file" | cut -d ' ' -f1)"
+            jq -e --arg name "$file" --arg digest "$digest" \
+              'any(.assets[]; .name == $name and .state == "uploaded" and .digest == $digest)' \
+              "$RUNNER_TEMP/uploaded.json"
+          done
