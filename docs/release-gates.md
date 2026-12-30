@@ -5,6 +5,21 @@ candidate. Gates are enforced by `bun run release:check` (or CI step) before a
 tag may be cut. A build that fails ANY gate is `NOT RELEASEABLE` and must be
 labeled as an internal/unsigned build (spec §38–40).
 
+## macOS assets on GitHub Releases
+
+The [Release workflow](https://github.com/helsome/folio/actions/workflows/release.yml)
+runs when you push a version tag or publish a release. The tag must match both
+package versions. On Apple silicon, CI checks out the tag, runs the isolated
+unit suite, checks types, builds the app, runs Electron tests and checks the
+packaged app. It verifies the DMG against `SHA256SUMS.txt` before upload and
+compares GitHub's asset digests with the local files afterwards.
+
+To backfill a missing build, run the workflow on `main` and supply the original
+tag. For example, run `gh workflow run release.yml --ref main -f tag=v0.4.0-beta.3`
+in the repository. Keep the original tag in place. Existing release notes and
+binaries are preserved. Unsigned builds are for internal testing only. They
+require a pre-release when attaching to an existing release.
+
 ## Hard release blockers (any present → not Beta-ready, spec §64)
 
 1. Portfolio corruption / garbled data (parser expecting wrong CLI shape,
@@ -17,7 +32,7 @@ labeled as an internal/unsigned build (spec §38–40).
 7. Packaged resources missing (skills, pi extension, renderer assets)
 8. Provider status inaccurate (claims connected while auth broken)
 9. Critical action silently fails (no feedback, no error)
-10. `bun test`, `bun run typecheck`, or packaged smoke red
+10. `bun run test:unit`, `bun run typecheck`, or packaged smoke red
 
 ## Test pyramid (spec §59–67)
 

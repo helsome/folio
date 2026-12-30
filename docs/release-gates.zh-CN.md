@@ -7,6 +7,13 @@
 未通过的构建均为 `NOT RELEASEABLE`（不可发布），必须标记为 internal/未签名构建
 （规格 §38–40）。
 
+## 自动发布 macOS 安装包
+
+推送版本标签或发布 Release 时，GitHub 会触发 [Release 工作流](https://github.com/helsome/folio/actions/workflows/release.yml)。
+标签版本必须与仓库根目录和 Electron 应用的版本号一致。工作流在 Apple 芯片的 macOS 运行器上检出标签，执行隔离测试、类型检查、应用构建、Electron 测试和打包后的启动检查。上传前用 `SHA256SUMS.txt` 校验 DMG，上传后比对 GitHub 返回的文件摘要。
+
+补发时在 `main` 上运行工作流并填写原始标签。例如，在仓库目录运行 `gh workflow run release.yml --ref main -f tag=v0.4.0-beta.3`。无需移动标签。已有发布说明和安装包会保留。未签名的构建仅供内部测试，只能附加到预发布版本。
+
 ## 硬性发布阻断项（任一项存在 → 不满足 Beta 就绪，规格 §64）
 
 1. 投资组合损坏 / 数据乱码（解析器拿到错误的 CLI 输出结构、未规范化的数值、UI 中出现原始厂商输出）
@@ -18,7 +25,7 @@
 7. 打包资源缺失（技能、pi 扩展、渲染进程资源）
 8. 提供商状态不准确（认证已失效却显示已连接）
 9. 关键操作静默失败（无反馈、无错误）
-10. `bun test`、`bun run typecheck` 或打包冒烟测试变红
+10. `bun run test:unit`、`bun run typecheck` 或打包冒烟测试变红
 
 ## 测试金字塔（规格 §59–67）
 
