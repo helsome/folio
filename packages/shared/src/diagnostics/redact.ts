@@ -12,7 +12,7 @@ const REDACTED = '[REDACTED]';
 
 export const REDACTION_POLICY =
   'Strips API keys (sk-/rk-/pk-/ak-…), AWS access keys (AKIA…), Bearer and ' +
-  'X-Api-Key/Authorization tokens, JWTs, VCS tokens (gh*/github_pat_), ' +
+  'X-Api-Key/apiKey/Authorization tokens, JWTs, VCS tokens (gh*/github_pat_), ' +
   'LangSmith keys (lsv2_pt_/lsv2_sk_…), and base64-ish blobs. Private ' +
   'conversation contents and portfolio details are never collected.';
 
@@ -26,7 +26,15 @@ const PATTERNS: ReadonlyArray<readonly [RegExp, Replacement]> = [
   // Bearer auth headers: keep the scheme, redact the token.
   [/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}\b/g, `$1${REDACTED}`],
   // API-key headers / JSON fields: x-api-key, X-Api-Key, apiKey, api_key.
-  [/(["']?(?:x-api-key|X-Api-Key|api[_-]?key)["']?\s*[:=]\s*["']?)[A-Za-z0-9._~+/=-]{8,}["']?/g, `$1${REDACTED}`],
+  // Case-insensitive, because the camelCase `apiKey` a JSON body actually uses
+  // was only matched by listing `X-Api-Key` in every casing. The value keeps
+  // its surrounding quotes: eating the closing one emitted
+  // `{"api_key":"[REDACTED],…}`, an unterminated string that no longer parses,
+  // so redaction broke the very content it was protecting.
+  [
+    /(["']?(?:x-api-key|api[_-]?key)["']?\s*[:=]\s*["']?)[A-Za-z0-9._~+/=-]{8,}(["']?)/gi,
+    `$1${REDACTED}$2`,
+  ],
   // JWTs (header.payload.signature).
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, REDACTED],
   // GitHub / common VCS tokens.
